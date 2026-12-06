@@ -39,6 +39,7 @@ A regular iPhone gets the standard bottom tab bar because that is Apple's guidan
 - **Today:** today's lesson poster, review due, the 86-dot WCAG map and your path.
 - **Learn:** six paths, the Atlas (4 principles → 13 guidelines → 86 criteria) with level filters, the three levels and the law map.
 - **Lessons:** all 86 WCAG 2.2 criteria, each with a full See it / Apply it / Lead it lesson and a quick check. 8 lessons have interactive demos: contrast slider (1.4.3), colour-blindness simulation (1.4.1), simulated taps on a target (2.5.8), parallax with a Reduce motion switch (2.3.3), a focus ring to tune (2.4.13), text to enlarge to 200% (1.4.4), a form error to fix (3.3.1) and a reading order to hear (1.3.2).
+- **Cognitive track (optional):** the 23 criteria that touch attention, memory and reading, in three groups (Attention, Memory and load, Language and reading). Chosen at the start or later in You. On this track, Today's lesson, the path list and refresher reviews use only those 23, and each of those lessons shows its group and a “Who this helps” note based on the Benefits section of W3C's Understanding page. The Atlas, the map and the other practice modes stay as they are. Progress is shared between tracks.
 - **Practice:** spaced review (1, 3, 7, 21, 60 days), Name it (8 scenarios), and a task for your scope.
 - **You:** local profile, scope, appearance (Auto / Light / Dark), text size (100 / 115 / 130 %, on top of iOS Dynamic Type), Reduce motion, Hide particles, Mirror layout.
 - **Account:** log in / sign up with Google, Apple, Microsoft, GitHub or email, plus a profile. **These are local only for now:** they create a profile stored on the phone and nothing is sent anywhere.
@@ -60,6 +61,7 @@ content/                 lesson copy, shared by iOS, web and Electron
   wcag.json              principles, guidelines, the 86 criteria
   app.json               paths, practice scenarios, scope tasks, placement questions, laws
   lessons/<num>.json     one full lesson per criterion
+  cognitive.json         the Cognitive track: groups, order, and the “Who this helps” notes
 tools/gen-content.js     validates content/ and generates Library.swift
 WCAGforDesigners.xcodeproj
 WCAGforDesigners/

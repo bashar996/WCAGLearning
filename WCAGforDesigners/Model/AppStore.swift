@@ -20,7 +20,7 @@ enum Route: Hashable {
     case criterion(String)
 }
 
-enum PlacementStep { case welcome, role, quiz, result }
+enum PlacementStep { case track, welcome, role, quiz, result }
 
 enum PracticeMode: String, Codable { case review, name, role }
 
@@ -86,6 +86,8 @@ final class AppStore {
     var mirror: Bool
     var theme: ThemeChoice
     var account: Account?
+    /// Saved under its own key so the existing progress record is untouched. Defaults to the full course.
+    var track: Track
 
     // MARK: Session
     var tab: AppTab = .today
@@ -106,6 +108,7 @@ final class AppStore {
     var demoReduced = false
 
     private static let key = "wcagfd-state-v1"
+    private static let trackKey = "wcagfd-track"
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 
     init() {
@@ -131,6 +134,9 @@ final class AppStore {
         theme = s.theme
         account = s.account
         showPlacement = !s.onboarded
+        track = Track(rawValue: UserDefaults.standard.string(forKey: Self.trackKey) ?? "") ?? .full
+        // New people choose a track first, then placement runs as before.
+        placementStep = s.onboarded ? .welcome : .track
     }
 
     func save() {
@@ -143,14 +149,21 @@ final class AppStore {
 
     // MARK: Derived
 
-    var path: LearningPath { WCAG.path(pathID) }
+    /// On the Cognitive track, Today's lesson and the path list follow the track. `pathID` is kept for the full course.
+    var path: LearningPath { track == .cognitive ? Library.cognitive.path : WCAG.path(pathID) }
+    var onCognitive: Bool { track == .cognitive }
+
+    /// The Cognitive group a criterion belongs to, but only while the Cognitive track is on.
+    func cognitiveGroup(_ num: String) -> CognitiveGroup? { onCognitive ? Library.cognitive.group(of: num) : nil }
     var learnedCount: Int { learned.count }
     func isLearned(_ num: String) -> Bool { learned[num] != nil }
 
     /// Learned criteria whose next review date has passed, in WCAG order.
+    /// On the Cognitive track, refreshers come only from its 23 criteria; the rest keep their schedule for later.
     var due: [String] {
         WCAG.order.filter { n in
             guard learned[n] != nil, let r = reviews[n] else { return false }
+            if onCognitive && !Library.cognitive.contains(n) { return false }
             return r.due <= now
         }
     }
@@ -284,13 +297,37 @@ final class AppStore {
         showPlacement = true
     }
 
+    // MARK: Tracks
+
+    /// First step of onboarding.
+    func chooseTrack(_ t: Track) {
+        setTrackValue(t)
+        placementStep = .welcome
+    }
+
+    /// Switching later, from You. Progress is shared, so nothing is lost either way.
+    func switchTrack(_ t: Track) {
+        guard t != track else { return }
+        setTrackValue(t)
+        stacks[.today] = []
+        say(t == .cognitive ? "Cognitive track is on. Today follows its 23 criteria." : "Full WCAG track is on. Today follows your path.")
+    }
+
+    private func setTrackValue(_ t: Track) {
+        track = t
+        UserDefaults.standard.set(t.rawValue, forKey: Self.trackKey)
+    }
+
     // MARK: Paths and scope
 
     func choosePath(_ id: String) {
         pathID = id
         stacks[.today] = []
         tab = .today
-        say("\(WCAG.path(id).name) is now your path.")
+        // A full-course path only shows on Today on the full track, so choosing one switches back to it.
+        let wasCognitive = onCognitive
+        if wasCognitive { setTrackValue(.full) }
+        say("\(WCAG.path(id).name) is now your path." + (wasCognitive ? " Full WCAG track is on." : ""))
         save()
     }
 
@@ -325,8 +362,14 @@ final class AppStore {
         case .review:
             return reviewList.map { n in
                 // Same distractor recipe as the prototype: two siblings from the same principle.
+                // On the Cognitive track the siblings come from the same Cognitive group instead.
                 let x = WCAG.criterion(n)
-                let pool = WCAG.criteria(in: x.principle).map(\.num).filter { $0 != n }
+                let pool: [String]
+                if let g = cognitiveGroup(n) {
+                    pool = g.list.filter { $0 != n }
+                } else {
+                    pool = WCAG.criteria(in: x.principle).map(\.num).filter { $0 != n }
+                }
                 let i1 = x.seed % pool.count
                 var i2 = (i1 + 5) % pool.count
                 if i2 == i1 { i2 = (i1 + 1) % pool.count }
