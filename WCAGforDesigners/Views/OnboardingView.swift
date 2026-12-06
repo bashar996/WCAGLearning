@@ -8,6 +8,7 @@ struct OnboardingView: View {
     var body: some View {
         Group {
             switch store.placementStep {
+            case .track: trackChoice
             case .welcome: welcome
             case .role: role
             case .quiz: quiz
@@ -30,6 +31,11 @@ struct OnboardingView: View {
                     .buttonStyle(PillButtonStyle(fill: T.accent, onFill: T.bg, height: 56))
                 Button("Skip for now") { store.skipPlacement() }
                     .buttonStyle(PillButtonStyle(border: T.mute2, height: 48, size: 15))
+                if !store.onboarded {
+                    Button("← Change track (\(store.track.label))") { store.placementStep = .track }
+                        .face(.sansBold, 15).foregroundStyle(T.ink).underline()
+                        .frame(minHeight: 44)
+                }
             }
             .padding(.top, layout.spread ? 40 : 0)
         } second: {
@@ -40,6 +46,44 @@ struct OnboardingView: View {
     private var hero: some View {
         ParticleView(kind: .understandable, seed: 77, options: ParticleOptions(tint: .accent))
             .clipShape(RoundedRectangle(cornerRadius: 28))
+    }
+
+    // MARK: Track
+
+    private var trackChoice: some View {
+        PageSpread(resetID: "track", spacing: 18) {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("BEFORE WE START · YOUR TRACK").kicker()
+                Headline(text: "What do you want to learn?", size: 44)
+                Para(text: "Both tracks teach one criterion at a time, with refreshers on what you learned earlier. You can switch any time in You, and nothing you learn is lost.")
+            }
+        } second: {
+            VStack(spacing: 10) {
+                trackCard(.full, title: "Full WCAG",
+                          desc: "All 86 criteria of WCAG 2.2, in paths that fit your work. The usual choice.")
+                trackCard(.cognitive, title: "Cognitive",
+                          desc: "Only the 23 criteria that touch attention, memory and reading, in three groups.")
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Your track")
+        }
+    }
+
+    private func trackCard(_ t: Track, title: String, desc: String) -> some View {
+        Button { store.chooseTrack(t) } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).face(.serif, 28, lineHeight: 1).foregroundStyle(T.ink)
+                Text(desc).face(.sans, 15, lineHeight: 1.4).foregroundStyle(T.body)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 18).padding(.vertical, 16)
+            .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 20).fill(T.card))
+            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(T.line2, lineWidth: 1))
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Step 1
@@ -112,7 +156,7 @@ struct OnboardingView: View {
         let recID = store.recommendedPathID
         let plan: [(String, String)] = [
             ("Lessons open on", store.defaultDepth.label),
-            ("Your path", WCAG.path(recID).name),
+            store.onCognitive ? ("Your track", "Cognitive · 23 criteria") : ("Your path", WCAG.path(recID).name),
             ("Your practice", store.roleTask.name),
         ]
         return PageSpread(resetID: "result", spacing: 22) {

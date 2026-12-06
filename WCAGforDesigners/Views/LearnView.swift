@@ -110,7 +110,7 @@ struct PathCard: View {
 
     var body: some View {
         let done = p.list.filter { store.isLearned($0) }.count
-        let cur = p.id == store.pathID, rec = p.id == store.recommendedPathID
+        let cur = !store.onCognitive && p.id == store.pathID, rec = p.id == store.recommendedPathID
         Button { store.choosePath(p.id) } label: {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {

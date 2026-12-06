@@ -94,7 +94,7 @@ struct FeaturedCard: View {
                     .padding(16)
             }
             VStack(alignment: .leading, spacing: 12) {
-                Text("\(c.num) · Level \(c.level.rawValue) · \(p.name)")
+                Text("\(c.num) · Level \(c.level.rawValue) · \(store.cognitiveGroup(c.num)?.name ?? p.name)")
                     .face(.mono, 14, tracking: 0.04).foregroundStyle(p.tint.color)
                 Text(c.title).face(.serif, 38, lineHeight: 1).foregroundStyle(T.ink)
                     .fixedSize(horizontal: false, vertical: true)
@@ -170,38 +170,53 @@ struct PathList: View {
         let path = store.path
         let next = path.list.first { !store.isLearned($0) }
         VStack(alignment: .leading, spacing: 14) {
-            Text("YOUR PATH").kicker()
+            Text(store.onCognitive ? "YOUR TRACK" : "YOUR PATH").kicker()
             Text(path.name).face(.serif, 30).foregroundStyle(T.ink).accessibilityAddTraits(.isHeader)
             Para(text: path.desc, size: 15, color: T.muted)
-            VStack(spacing: 0) {
-                ForEach(Array(path.list.enumerated()), id: \.element) { i, n in
-                    let x = WCAG.criterion(n), on = store.isLearned(n), isNext = n == next
-                    Button { store.openCriterion(n) } label: {
-                        HStack(spacing: 14) {
-                            Text(String(format: "%02d", i + 1)).face(.mono, 13).foregroundStyle(T.muted).frame(width: 26, alignment: .leading)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("\(n) · \(x.level.rawValue)").face(.mono, 13).foregroundStyle(x.principle.tint.color)
-                                Text(x.title).face(.sansMedium, 17).foregroundStyle(T.ink).multilineTextAlignment(.leading)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            if isNext {
-                                Text("Next").face(.sansBold, 14).foregroundStyle(T.onInk)
-                                    .padding(.horizontal, 10).padding(.vertical, 4)
-                                    .background(Capsule().fill(T.ink))
-                            } else if on {
-                                Text("✓ Learned").face(.sansBold, 14).foregroundStyle(x.principle.tint.color)
-                                    .padding(.horizontal, 10).padding(.vertical, 4)
-                            }
-                        }
-                        .padding(.horizontal, 8).padding(.vertical, 10)
-                        .frame(minHeight: 64)
-                        .overlay(alignment: .bottom) { Rectangle().fill(T.line).frame(height: 1) }
+            if store.onCognitive {
+                // Same rows, split into the track's three groups.
+                ForEach(Library.cognitive.groups) { g in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(g.name.uppercased()).kicker(size: 12).padding(.top, 8).accessibilityAddTraits(.isHeader)
+                        rows(g.list, numberedFrom: path.list, next: next)
                     }
-                    .buttonStyle(PressStyle())
-                    .accessibilityElement(children: .combine)
                 }
+            } else {
+                rows(path.list, numberedFrom: path.list, next: next)
             }
-            .overlay(alignment: .top) { Rectangle().fill(T.line).frame(height: 1) }
         }
+    }
+
+    private func rows(_ list: [String], numberedFrom all: [String], next: String?) -> some View {
+        VStack(spacing: 0) {
+            ForEach(list, id: \.self) { n in
+                let i = all.firstIndex(of: n) ?? 0
+                let x = WCAG.criterion(n), on = store.isLearned(n), isNext = n == next
+                Button { store.openCriterion(n) } label: {
+                    HStack(spacing: 14) {
+                        Text(String(format: "%02d", i + 1)).face(.mono, 13).foregroundStyle(T.muted).frame(width: 26, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(n) · \(x.level.rawValue)").face(.mono, 13).foregroundStyle(x.principle.tint.color)
+                            Text(x.title).face(.sansMedium, 17).foregroundStyle(T.ink).multilineTextAlignment(.leading)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        if isNext {
+                            Text("Next").face(.sansBold, 14).foregroundStyle(T.onInk)
+                                .padding(.horizontal, 10).padding(.vertical, 4)
+                                .background(Capsule().fill(T.ink))
+                        } else if on {
+                            Text("✓ Learned").face(.sansBold, 14).foregroundStyle(x.principle.tint.color)
+                                .padding(.horizontal, 10).padding(.vertical, 4)
+                        }
+                    }
+                    .padding(.horizontal, 8).padding(.vertical, 10)
+                    .frame(minHeight: 64)
+                    .overlay(alignment: .bottom) { Rectangle().fill(T.line).frame(height: 1) }
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .overlay(alignment: .top) { Rectangle().fill(T.line).frame(height: 1) }
     }
 }
