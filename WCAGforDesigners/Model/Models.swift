@@ -150,6 +150,34 @@ enum Depth: String, CaseIterable, Codable {
     }
 }
 
+// MARK: - Learning tracks
+
+/// The full WCAG course (default) or the optional Cognitive track.
+enum Track: String, CaseIterable {
+    case full, cognitive
+    var label: String { self == .full ? "Full WCAG" : "Cognitive" }
+}
+
+/// One group of the Cognitive track: Attention, Memory and load, or Language and reading.
+struct CognitiveGroup: Identifiable, Hashable {
+    let id: String
+    let name: String
+    let list: [String]
+}
+
+struct CognitiveTrack {
+    let name: String
+    let desc: String
+    let groups: [CognitiveGroup]
+
+    /// All 23 criteria, in teaching order.
+    var list: [String] { groups.flatMap(\.list) }
+    func contains(_ num: String) -> Bool { groups.contains { $0.list.contains(num) } }
+    func group(of num: String) -> CognitiveGroup? { groups.first { $0.list.contains(num) } }
+    /// The track as a path, so Today's lesson and the path list work exactly as for the full course.
+    var path: LearningPath { LearningPath(id: "cognitive", name: name, desc: desc, list: list) }
+}
+
 /// Lookups derived once from `Library`.
 enum WCAG {
     static let order: [String] = Library.criteria.map(\.num)

@@ -13,6 +13,7 @@ const root = path.join(__dirname, '..');
 const read = f => JSON.parse(fs.readFileSync(path.join(root, 'content', f), 'utf8'));
 const wcag = read('wcag.json');
 const app = read('app.json');
+const cog = read('cognitive.json');
 const lessonDir = path.join(root, 'content', 'lessons');
 const lessons = fs.readdirSync(lessonDir).filter(f => f.endsWith('.json')).sort()
   .map(f => ({ file: f, ...JSON.parse(fs.readFileSync(path.join(lessonDir, f), 'utf8')) }));
@@ -40,6 +41,18 @@ for (const l of lessons) {
   if (/\\/.test(JSON.stringify(l).replace(/\\"/g, ''))) errors.push(`${l.file}: contains a backslash`);
 }
 for (const p of app.paths) for (const n of p.list) if (!nums.has(n)) errors.push(`app.json: path ${p.id} lists unknown ${n}`);
+// Cognitive track: every criterion real, listed once, in one group, with a 1–3 sentence note.
+const cogList = cog.groups.flatMap(g => g.list);
+if (!isStr(cog.name) || !isStr(cog.desc)) errors.push('cognitive.json: "name" and "desc" are required');
+for (const g of cog.groups) if (!isStr(g.id) || !isStr(g.name) || !Array.isArray(g.list) || !g.list.length) errors.push(`cognitive.json: group ${g.id} needs id, name and list`);
+for (const n of cogList) {
+  if (!nums.has(n)) errors.push(`cognitive.json: ${n} is not a WCAG 2.2 criterion`);
+  if (cogList.indexOf(n) !== cogList.lastIndexOf(n)) errors.push(`cognitive.json: ${n} is listed more than once`);
+  const note = cog.notes[n];
+  if (!Array.isArray(note) || note.length < 1 || note.length > 3 || !note.every(isStr)) errors.push(`cognitive.json: ${n} needs a note of 1–3 sentences`);
+}
+for (const n of Object.keys(cog.notes)) if (!cogList.includes(n)) errors.push(`cognitive.json: note for ${n}, which is not in the track`);
+if (/\\/.test(JSON.stringify(cog).replace(/\\"/g, ''))) errors.push('cognitive.json: contains a backslash');
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const withLesson = new Set(lessons.map(l => l.num));
@@ -48,6 +61,7 @@ for (const p of app.paths) {
   const miss = p.list.filter(n => !withLesson.has(n));
   console.log(`  path ${p.id}: ${p.list.length - miss.length}/${p.list.length}` + (miss.length ? ` (missing ${miss.join(' ')})` : ''));
 }
+console.log(`  cognitive track: ${cogList.length} criteria in ${cog.groups.length} groups, ${cogList.filter(n => withLesson.has(n)).length} with full lessons`);
 if (process.argv.includes('--check')) process.exit(0);
 
 // ---- Swift output ---------------------------------------------------------
@@ -104,6 +118,12 @@ Object.keys(app.roleTasks).forEach(k => { const t = app.roleTasks[k];
   t.questions.forEach(q => o.push(`            RoleQuestion(text: ${s(q.text)}, options: ${arr(q.options)}, answer: ${q.answer}, criterion: ${s(q.criterion)}, why: ${s(q.why)}),`));
   o.push('        ]),');
 });
+o.push('    ]\n');
+o.push(`    static let cognitive = CognitiveTrack(name: ${s(cog.name)}, desc: ${s(cog.desc)}, groups: [`);
+cog.groups.forEach(g => o.push(`        CognitiveGroup(id: ${s(g.id)}, name: ${s(g.name)}, list: ${arr(g.list)}),`));
+o.push('    ])\n');
+o.push('    static let cognitiveNotes: [String: [String]] = [');
+cogList.forEach(n => o.push(`        ${s(n)}: ${arr(cog.notes[n])},`));
 o.push('    ]\n');
 o.push('    static let laws: [Law] = [');
 app.laws.forEach(w => o.push(`        Law(region: ${s(w.region)}, law: ${s(w.law)}, note: ${s(w.note)}),`));

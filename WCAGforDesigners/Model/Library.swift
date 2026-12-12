@@ -1305,6 +1305,38 @@ enum Library {
         ]),
     ]
 
+    static let cognitive = CognitiveTrack(name: "Cognitive track", desc: "The 23 WCAG 2.2 criteria that touch attention, memory and reading, in three groups.", groups: [
+        CognitiveGroup(id: "attention", name: "Attention", list: ["1.4.2", "2.2.1", "2.2.2", "2.2.3", "2.2.4", "2.3.3"]),
+        CognitiveGroup(id: "memory", name: "Memory and load", list: ["2.2.6", "2.4.5", "2.4.8", "3.2.3", "3.2.4", "3.2.6", "3.3.1", "3.3.3", "3.3.5", "3.3.7", "3.3.8"]),
+        CognitiveGroup(id: "reading", name: "Language and reading", list: ["2.4.2", "2.4.6", "3.1.3", "3.1.4", "3.1.5", "3.3.2"]),
+    ])
+
+    static let cognitiveNotes: [String: [String]] = [
+        "1.4.2": ["Sound that plays while people look at a page makes it hard for some of them to focus on the text and visuals in front of them.", "Being able to stop the sound, or turn it down, lets them keep their attention on the page."],
+        "2.2.1": ["People with cognitive or language disabilities can need more time to read and to understand.", "People with reading, cognitive and learning disabilities can get that extra time by pausing timed content."],
+        "2.2.2": ["Blinking is used to pull attention to something, and it keeps pulling for as long as it lasts.", "For people with attention deficit disorders, low literacy, or reading and intellectual disabilities, it can make the rest of the page hard or even impossible to use."],
+        "2.2.3": ["People with cognitive or language disabilities can need more time to read and to understand.", "Without a time limit, they can work at their own pace instead of against a clock."],
+        "2.2.4": ["People with attention deficit disorders can focus on the content without being pulled away by alerts and updates.", "Letting people postpone or turn off interruptions gives them that choice."],
+        "2.3.3": ["W3C’s guidance for this rule is mainly about vestibular (inner ear) disorders, where movement people did not ask for can cause dizziness, headaches and nausea.", "W3C also lists distraction among those reactions. A person it quotes says the movement makes them too dizzy to concentrate."],
+        "2.2.6": ["People with memory, language, focus-and-attention, or executive-function and decision-making disabilities may need to take breaks, or to prepare materials before starting.", "Knowing up front how long they can be inactive lets them decide whether to start now, prepare first, or take a break without losing their work."],
+        "2.4.5": ["Some people with cognitive disabilities prefer an overview, such as a table of contents or a site map, to reading and moving through several pages.", "Others find search easier to use than a menu structure that may be hard to understand."],
+        "2.4.8": ["People with a short attention span can get confused after following a long series of steps to reach a page.", "Showing where they are, for example with breadcrumbs, a current-page marker or a step indicator, helps them keep their bearings."],
+        "3.2.3": ["When repeated navigation stays in the same order, people can predict where to find things on each page.", "W3C names people with cognitive limitations and people with intellectual disabilities among those it helps."],
+        "3.2.4": ["People with cognitive and learning disabilities have less to learn, recognize and find when the same function always has the same name and icon.", "Once they know a component on one page, they can recognize it everywhere else."],
+        "3.2.6": ["People who have difficulty finding help are more likely to find it when it is always in the same place.", "Keeping contact details, chat or FAQs in the same position on every page means they only have to find it once."],
+        "3.3.1": ["People with cognitive, language and learning disabilities can find it hard to work out why a form did not go through.", "Describing the error in words tells them what went wrong, instead of leaving them to guess."],
+        "3.3.3": ["Telling people how to correct an error helps users with learning disabilities complete a form successfully.", "A suggestion, such as the expected format, takes the guesswork out of trying again."],
+        "3.3.5": ["People with writing disabilities, and people with reading and intellectual disabilities, often find it hard to write text into forms.", "Help where they need it, such as an example or a short explanation next to the field, supports them at that moment."],
+        "3.3.7": ["Many people with cognitive disabilities have difficulty with short-term, working memory. Not having to remember the same information again reduces stress and the chance of mistakes.", "It also lets people who find it hard to form or recall new memories finish a process without relying on memory."],
+        "3.3.8": ["Remembering a password, copying a code or solving a puzzle can block people with difficulties relating to memory, reading (such as dyslexia), numbers (such as dyscalculia) or perception and processing.", "With paste, password managers, or a sign-in method that is not a test, they can log in whatever their cognitive abilities."],
+        "2.4.2": ["People with cognitive disabilities, limited short-term memory and reading disabilities can identify a page or screen by its title.", "A clear title lets them check quickly whether the page is the one they need."],
+        "2.4.6": ["Descriptive headings help people whose disabilities make reading slow, and people with limited short-term memory, because they can predict what each section contains.", "Labels that clearly describe what a field expects help people fill in the form correctly."],
+        "3.1.3": ["People with cognitive, language and learning disabilities may have difficulty decoding words, or understanding words and phrases.", "A definition of an idiom or a piece of jargon gives them the meaning instead of leaving them to guess."],
+        "3.1.4": ["Abbreviations can confuse people who have difficulty decoding words, who have limited memory, or who find it hard to use context to work out meaning.", "Some abbreviations cannot be sounded out, and the same one can mean different things, like “Dr.” for Doctor and for Drive."],
+        "3.1.5": ["Some people have difficulty understanding and interpreting written language, such as articles and instructions.", "A plain summary, a simpler version or a diagram gives them another way to get the same information."],
+        "3.3.2": ["Labels and instructions, including examples of the expected format, help people with cognitive, language and learning disabilities enter information correctly.", "Marking required fields up front prevents incomplete submissions, so people do not have to go back through the form to fix them."],
+    ]
+
     static let laws: [Law] = [
         Law(region: "EUROPEAN UNION", law: "European Accessibility Act", note: "Covers many consumer products and services. Its technical standard, EN 301 549, builds on WCAG Level AA."),
         Law(region: "UNITED STATES", law: "ADA and Section 508", note: "Section 508 covers federal agencies. ADA rules for state and local government name WCAG Level AA."),

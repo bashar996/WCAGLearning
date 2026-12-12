@@ -34,6 +34,24 @@ struct YouView: View {
             .overlay(alignment: .bottom) { Rectangle().fill(T.line).frame(height: 1) }
         } second: {
             VStack(alignment: .leading, spacing: 12) {
+                Text("LEARNING TRACK").kicker().accessibilityAddTraits(.isHeader)
+                FlowLayout(spacing: 8, lineSpacing: 8) {
+                    ForEach(Track.allCases, id: \.self) { t in
+                        Chip(label: t.label, on: store.track == t) { store.switchTrack(t) }
+                    }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Learning track")
+                Text(store.onCognitive
+                     ? "Today’s lesson and your refreshers come from the 23 criteria on attention, memory and reading. The Atlas still has all 86."
+                     : "Today’s lesson follows your path through all 86 criteria. The Cognitive track narrows it to the 23 on attention, memory and reading.")
+                    .face(.sans, 14, lineHeight: 1.45).foregroundStyle(T.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Progress is shared: anything you learn counts on both tracks.")
+                    .face(.sans, 14, lineHeight: 1.45).foregroundStyle(T.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(alignment: .leading, spacing: 12) {
                 Text("YOUR SCOPE").kicker().accessibilityAddTraits(.isHeader)
                 FlowLayout(spacing: 8, lineSpacing: 8) {
                     ForEach(Library.roles) { r in

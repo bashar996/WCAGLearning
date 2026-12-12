@@ -63,9 +63,20 @@ struct CriterionView: View {
                         .padding(.horizontal, 12).frame(minHeight: 30)
                         .background(Capsule().fill(p.tint.color))
                 }
+                if let g = store.cognitiveGroup(x.num) {
+                    Text("Cognitive · \(g.name)")
+                        .face(.sans, 14).foregroundStyle(T.body)
+                        .padding(.horizontal, 12).frame(minHeight: 30)
+                        .overlay(Capsule().strokeBorder(T.line2, lineWidth: 1))
+                        .accessibilityLabel("Cognitive track group: \(g.name)")
+                }
             }
             Text(x.summary).face(.sans, 20, lineHeight: 1.45).foregroundStyle(T.ink)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+
+        if store.cognitiveGroup(x.num) != nil, let note = Library.cognitiveNotes[x.num] {
+            CognitiveNoteSection(x: x, points: note)
         }
 
         if let d = x.lesson {
@@ -311,5 +322,29 @@ struct QuickCheck: View {
             }
         }
         .card()
+    }
+}
+
+// MARK: - Cognitive track
+
+/// "Who this helps" for attention, memory and reading. Shown above the depth picker, so it is there at every depth.
+/// The text paraphrases the Benefits section of W3C's Understanding page, which the link opens.
+struct CognitiveNoteSection: View {
+    let x: Criterion
+    let points: [String]
+
+    var body: some View {
+        RuledSection(title: "WHO THIS HELPS · ATTENTION, MEMORY, READING", spacing: 10) {
+            ForEach(points, id: \.self) { Para(text: $0) }
+            Link(destination: URL(string: x.understandingURL.absoluteString + "#benefits") ?? x.understandingURL) {
+                HStack(spacing: 6) {
+                    Text("Source: W3C, Understanding \(x.num)").face(.sansBold, 14)
+                    Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold)).accessibilityHidden(true)
+                }
+                .foregroundStyle(T.ink)
+                .frame(minHeight: 44)
+            }
+            .accessibilityHint("Opens the Benefits section in Safari")
+        }
     }
 }
