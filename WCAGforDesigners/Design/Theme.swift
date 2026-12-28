@@ -104,7 +104,8 @@ enum Face {
 
 /// The bundled fonts, read straight from this package's own files. They are never registered by name:
 /// Quarto has other fonts that share these names (Hanken Grotesk and JetBrains Mono, as variable fonts),
-/// and a second font under one name could change the weight of text in either app.
+/// and a second font under one name could change the weight of text in either app. So `.bold()` and Markdown
+/// bold can't find their bold face: set `.sansBold` on that part of the text.
 enum Fonts {
     private static let descriptors: [String: CTFontDescriptor] = {
         let names = ["Newsreader-Regular", "Newsreader-Italic", "HankenGrotesk-Regular", "HankenGrotesk-Medium",

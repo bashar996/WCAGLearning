@@ -37,6 +37,26 @@ final class FontTests: XCTestCase {
         XCTAssertTrue(wrong.isEmpty, "\(wrong.count) differ, such as \(wrong.prefix(12).joined(separator: "\n"))")
     }
 
+    /// Bold words inside a sentence, which took their face from the registered family.
+    func testBoldWordsAreTheSameAsWithTheRegisteredFonts() {
+        for face in faces {
+            let url = Bundle.module.url(forResource: face.postScriptName, withExtension: "ttf", subdirectory: "Fonts")!
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
+        for type in [DynamicTypeSize.xSmall, .large, .xxxLarge, .accessibility3] {
+            let regular = Font.custom("HankenGrotesk-Regular", size: 16, relativeTo: .body)
+            let before = Text("Red ones are at risk. **How many are there?**").font(regular)
+            let after = (Text("Red ones are at risk. ") + Text("How many are there?").font(Fonts.font(.sansBold, 16, scale: 1, type: type)))
+                .font(Fonts.font(.sans, 16, scale: 1, type: type))
+            XCTAssertEqual(width(before, type), width(after, type), accuracy: 0.01, "\(type)")
+        }
+    }
+
+    private func width(_ text: some View, _ type: DynamicTypeSize) -> CGFloat {
+        UIHostingController(rootView: text.fixedSize().dynamicTypeSize(type))
+            .sizeThatFits(in: CGSize(width: 10_000, height: 10_000)).width
+    }
+
     private func style(_ size: CGFloat) -> Font.TextStyle {
         switch size {
         case 34...: return .largeTitle
