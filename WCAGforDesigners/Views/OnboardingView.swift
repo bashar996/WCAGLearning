@@ -192,11 +192,12 @@ struct OnboardingView: View {
 
 private struct WelcomeTitle: View {
     @Environment(\.uiScale) var scale
+    @Environment(\.dynamicTypeSize) var type
     var body: some View {
         (Text("Start where you ")
-            + Text("actually").font(Fonts.font(.serifItalic, 50, scale: scale)).foregroundStyle(T.accent)
+            + Text("actually").font(Fonts.font(.serifItalic, 50, scale: scale, type: type)).foregroundStyle(T.accent)
             + Text(" are."))
-            .font(Fonts.font(.serif, 50, scale: scale))
+            .font(Fonts.font(.serif, 50, scale: scale, type: type))
             .foregroundStyle(T.ink)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)

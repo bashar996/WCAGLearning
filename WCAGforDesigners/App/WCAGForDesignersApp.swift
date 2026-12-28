@@ -1,15 +1,13 @@
+import DesignAccessiblyKit
 import SwiftUI
 
 @main
 struct WCAGForDesignersApp: App {
-    @State var store = AppStore()
-
-    init() { Fonts.register() }
+    @State private var session = DesignAccessiblySession()
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(store)
+            DesignAccessiblyRootView(session: session)
         }
     }
 }

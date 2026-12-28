@@ -284,6 +284,7 @@ struct ParticleView: View {
     @Environment(AppStore.self) var store
     @Environment(\.colorScheme) var scheme
     @Environment(\.accessibilityReduceMotion) var osReduce
+    @Environment(\.isFront) var isFront
     @State var sim = ParticleSim()
 
     var body: some View {
@@ -294,7 +295,7 @@ struct ParticleView: View {
             if flat {
                 Rectangle().fill(options.tint.resolved(dark: dark).opacity(0.16))
             } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { ctx in
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still || !isFront)) { ctx in
                     let t = still ? 9 : ctx.date.timeIntervalSince(AppClock.start)
                     Canvas { gc, size in
                         let w = Double(size.width), h = Double(size.height)

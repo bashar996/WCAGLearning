@@ -5,11 +5,25 @@ import SwiftUI
 /// - 460 pt and wider (iPhone Duo cover and inner screens, landscape, iPad): one vertical control bar on the
 ///   physical right edge, per Apple's vertical-controls guidance for the Duo. It never flips in right-to-left.
 /// - 700 pt and wider: every screen becomes a two-page spread split at the fold.
+///
+/// Inside another app (`allApps` set) the All apps button joins the controls: first in the bar at the top of
+/// the strip, after Back one level deeper; on a regular iPhone, first at the top left, after Back.
 struct RootView: View {
     @Environment(AppStore.self) var store
     @Environment(\.scenePhase) var phase
+    @Environment(\.allApps) var allApps
+    /// How far down the strip the first control goes, clear of the camera, clock and battery.
+    @State private var stripTop: CGFloat = 0
 
     static let railWidth: CGFloat = 60
+    /// The strip the system keeps at the side of an iPhone Duo.
+    static let stripWidth: CGFloat = 84
+
+    /// Inside another app the controls line up with the clock above them, as the system's do: 48 pt from the
+    /// edge of the strip, not its middle.
+    private func railShift(_ trailingInset: CGFloat) -> CGFloat {
+        allApps != nil && trailingInset >= Self.stripWidth ? trailingInset / 2 - 48 : 0
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -21,9 +35,10 @@ struct RootView: View {
         .environment(\.uiScale, CGFloat(store.textScale))
         .dynamicTypeSize(...DynamicTypeSize.accessibility3)
         .tint(T.ink)
-        .onAppear { store.theme.apply() }
+        .modifier(ThemeScope())
+        .background { if allApps != nil { StatusStripReader(top: $stripTop) } }
         .onChange(of: phase) { _, p in
-            if p == .active { store.refreshClock(); store.theme.apply() }
+            if p == .active { store.refreshClock() }
         }
     }
 
@@ -31,10 +46,7 @@ struct RootView: View {
     private func content(width w: CGFloat, trailingInset: CGFloat, rail: Bool, spread: Bool) -> some View {
         let dir: LayoutDirection = store.mirror ? .rightToLeft : .leftToRight
         if store.showPlacement {
-            OnboardingView()
-                .environment(\.layout, LayoutInfo(spread: spread, firstPageWidth: floor(w / 2), rail: false))
-                .environment(\.layoutDirection, dir)
-                .background(PaperBackground())
+            placement(width: w, trailingInset: trailingInset, rail: rail, spread: spread, dir: dir)
         } else if rail {
             // The rail lives in the trailing safe-area strip (where the status bar sits in this
             // orientation) rather than beside it, and only takes room from the page when that
@@ -52,11 +64,12 @@ struct RootView: View {
             .padding(.trailing, taken)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay {
-                RailBar()
+                RailBar(top: stripTop)
                     .frame(width: railW)
+                    .offset(x: railShift(trailingInset))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                     .environment(\.layoutDirection, dir)
-                    .ignoresSafeArea(.container, edges: .trailing)
+                    .ignoresSafeArea(.container, edges: allApps == nil ? .trailing : [.top, .trailing])
             }
             .background(PaperBackground())
             .environment(\.layoutDirection, .leftToRight)
@@ -65,6 +78,37 @@ struct RootView: View {
                 .environment(\.layout, LayoutInfo(spread: false, firstPageWidth: w, rail: false))
                 .environment(\.layoutDirection, dir)
         }
+    }
+
+    /// Placement has no tabs, but inside another app it still needs the way back to all of them.
+    @ViewBuilder
+    private func placement(width w: CGFloat, trailingInset: CGFloat, rail: Bool, spread: Bool, dir: LayoutDirection) -> some View {
+        let railW = max(Self.railWidth, trailingInset)
+        let taken = allApps != nil && rail ? railW - trailingInset : 0
+        let first = floor(store.mirror ? w / 2 - taken : w / 2)
+        OnboardingView()
+            .environment(\.layout, LayoutInfo(spread: spread, firstPageWidth: first, rail: false))
+            .environment(\.layoutDirection, dir)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let allApps, !rail {
+                    AllAppsButton(menu: allApps)
+                        .padding(.horizontal, 16).padding(.vertical, 4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(.trailing, taken)
+            .overlay {
+                if let allApps, rail {
+                    AllAppsButton(menu: allApps)
+                        .padding(.top, RailBar.topPadding(stripTop))
+                        .frame(width: railW)
+                        .offset(x: railShift(trailingInset))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                        .ignoresSafeArea(.container, edges: [.top, .trailing])
+                }
+            }
+            .background(PaperBackground())
+            .environment(\.layoutDirection, .leftToRight)
     }
 
     @ViewBuilder
@@ -105,6 +149,7 @@ struct Destination: View {
 
 struct TabsShell: View {
     @Environment(AppStore.self) var store
+    @Environment(\.allApps) var allApps
 
     var body: some View {
         TabView(selection: Binding(get: { store.tab }, set: { store.tab = $0 })) {
@@ -112,11 +157,14 @@ struct TabsShell: View {
                 NavigationStack(path: store.stackBinding(t)) {
                     TabRoot(tab: t)
                         .background(PaperBackground())
-                        .toolbar(.hidden, for: .navigationBar)
+                        .toolbar(allApps == nil ? .hidden : .visible, for: .navigationBar)
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar { AllAppsToolbarItem(menu: allApps) }
                         .navigationDestination(for: Route.self) { r in
                             Destination(route: r)
                                 .background(PaperBackground())
                                 .navigationBarTitleDisplayMode(.inline)
+                                .toolbar { AllAppsToolbarItem(menu: allApps) }
                         }
                 }
                 .tabItem { Label(t.label, systemImage: t.symbol) }
@@ -133,53 +181,74 @@ struct TabsShell: View {
 
 struct RailBar: View {
     @Environment(AppStore.self) var store
+    @Environment(\.allApps) var allApps
+    /// The strip's own top: where the first control goes inside another app.
+    var top: CGFloat = 0
+
+    static func topPadding(_ stripTop: CGFloat) -> CGFloat { max(12, stripTop) }
 
     var body: some View {
         VStack(spacing: 10) {
-            // Controls stack from the bottom so the top of the strip stays clear for the status bar.
-            Spacer(minLength: 0)
-            if !store.currentStack.isEmpty {
-                circle("chevron.backward", label: "Back") { store.back() }
+            if allApps == nil {
+                // Controls stack from the bottom so the top of the strip stays clear for the status bar.
+                Spacer(minLength: 0)
+                pageControls
+            } else {
+                // Navigation at the top of the strip in Apple's order (Back, then actions), tabs at the bottom.
+                pageControls
+                Spacer(minLength: 0)
             }
-            if case .criterion(let n)? = store.currentStack.last {
-                let on = store.isLearned(n)
-                let tint = WCAG.criterion(n).principle.tint.color
-                Button { store.toggleLearned(n) } label: {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(on ? T.onInk : T.ink)
-                        .frame(width: 44, height: 44)
-                        .background(Circle().fill(on ? tint : Color.clear))
-                        .overlay(Circle().strokeBorder(tint, lineWidth: 1))
-                }
-                .buttonStyle(PressStyle())
-                .accessibilityLabel(on ? "Learned — lit on your map" : "Mark as learned")
-                .accessibilityAddTraits(on ? [.isSelected] : [])
-            }
-            VStack(spacing: 4) {
-                ForEach(AppTab.allCases, id: \.self) { t in
-                    let on = store.tab == t
-                    Button { store.select(t) } label: {
-                        Image(systemName: on ? t.selectedSymbol : t.symbol)
-                            .font(.system(size: 19, weight: on ? .semibold : .regular))
-                            .foregroundStyle(on ? T.onInk : T.body)
-                            .frame(width: 44, height: 44)
-                            .background(Circle().fill(on ? T.ink : Color.clear))
-                    }
-                    .buttonStyle(PressStyle())
-                    .accessibilityLabel(t.label)
-                    .accessibilityAddTraits(on ? [.isSelected, .isButton] : [.isButton])
-                }
-            }
-            .padding(4)
-            .background(Capsule().fill(T.card))
-            .overlay(Capsule().strokeBorder(T.line, lineWidth: 1))
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel("Main")
+            tabs
         }
-        .padding(.top, 12)
+        .padding(.top, allApps == nil ? 12 : Self.topPadding(top))
         .padding(.bottom, 22)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// Back, All apps (inside another app) and the lesson's tick.
+    @ViewBuilder private var pageControls: some View {
+        if !store.currentStack.isEmpty {
+            circle("chevron.backward", label: "Back") { store.back() }
+        }
+        if let allApps { AllAppsButton(menu: allApps) }
+        if case .criterion(let n)? = store.currentStack.last {
+            let on = store.isLearned(n)
+            let tint = WCAG.criterion(n).principle.tint.color
+            Button { store.toggleLearned(n) } label: {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(on ? T.onInk : T.ink)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(on ? tint : Color.clear))
+                    .overlay(Circle().strokeBorder(tint, lineWidth: 1))
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel(on ? "Learned — lit on your map" : "Mark as learned")
+            .accessibilityAddTraits(on ? [.isSelected] : [])
+        }
+    }
+
+    private var tabs: some View {
+        VStack(spacing: 4) {
+            ForEach(AppTab.allCases, id: \.self) { t in
+                let on = store.tab == t
+                Button { store.select(t) } label: {
+                    Image(systemName: on ? t.selectedSymbol : t.symbol)
+                        .font(.system(size: 19, weight: on ? .semibold : .regular))
+                        .foregroundStyle(on ? T.onInk : T.body)
+                        .frame(width: 44, height: 44)
+                        .background(Circle().fill(on ? T.ink : Color.clear))
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel(t.label)
+                .accessibilityAddTraits(on ? [.isSelected, .isButton] : [.isButton])
+            }
+        }
+        .padding(4)
+        .background(Capsule().fill(T.card))
+        .overlay(Capsule().strokeBorder(T.line, lineWidth: 1))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Main")
     }
 
     private func circle(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {

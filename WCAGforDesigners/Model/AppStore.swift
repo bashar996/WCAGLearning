@@ -40,6 +40,23 @@ struct Account: Codable, Equatable {
     var via: String
     var links: [String: Bool]
 
+    init(name: String, email: String, via: String, links: [String: Bool]) {
+        self.name = name
+        self.email = email
+        self.via = via
+        self.links = links
+    }
+
+    /// Only the name is required: some versions save a name with no email or sign-in. Without this, such
+    /// a save would fail to read as a whole, and the progress in it would be lost.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        email = try c.decodeIfPresent(String.self, forKey: .email) ?? ""
+        via = try c.decodeIfPresent(String.self, forKey: .via) ?? "Email"
+        links = try c.decodeIfPresent([String: Bool].self, forKey: .links) ?? [:]
+    }
+
     var initials: String {
         let parts = name.trimmingCharacters(in: .whitespaces).split(whereSeparator: \.isWhitespace)
         let s = parts.prefix(2).compactMap { $0.first.map(String.init) }.joined()
@@ -48,7 +65,12 @@ struct Account: Codable, Equatable {
 }
 
 /// Everything that survives a relaunch.
-private struct Saved: Codable {
+struct SavedState: Codable, Equatable {
+    static let key = "wcagfd-state-v1"
+    static let trackKey = "wcagfd-track"
+    /// Where a state that can't be read is kept, untouched, before anything new is saved over it.
+    static let unreadKey = "wcagfd-state-v1-unread"
+
     var onboarded = false
     var role = "Mid"
     var level = "Working"
@@ -65,6 +87,28 @@ private struct Saved: Codable {
     var mirror = false
     var theme: ThemeChoice = .auto
     var account: Account?
+
+    static func decode(_ data: Data) throws -> SavedState { try JSONDecoder().decode(SavedState.self, from: data) }
+
+    /// Learned criteria whose review date has passed, in WCAG order. On the Cognitive track, only its 23.
+    func due(on track: Track, at now: Date) -> [String] { Self.due(learned: learned, reviews: reviews, on: track, at: now) }
+
+    static func due(learned: [String: Date], reviews: [String: ReviewState], on track: Track, at now: Date) -> [String] {
+        WCAG.order.filter { n in
+            guard learned[n] != nil, let r = reviews[n] else { return false }
+            if track == .cognitive && !Library.cognitive.contains(n) { return false }
+            return r.due <= now
+        }
+    }
+
+    var hasWork: Bool {
+        !learned.isEmpty || !reviews.isEmpty || !quick.isEmpty || practice.values.contains { !$0.answers.isEmpty }
+    }
+}
+
+extension Track {
+    /// The track from its saved name; the full course when none was chosen.
+    init(saved: String?) { self = Track(rawValue: saved ?? "") ?? .full }
 }
 
 @Observable
@@ -107,15 +151,21 @@ final class AppStore {
     var targetSize: Double = 24
     var demoReduced = false
 
-    private static let key = "wcagfd-state-v1"
-    private static let trackKey = "wcagfd-track"
+    @ObservationIgnored private let defaults: UserDefaults
+    /// Called after every save, once it is stored.
+    @ObservationIgnored var onSave: (() -> Void)?
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 
-    init() {
-        var s = Saved()
-        if let data = UserDefaults.standard.data(forKey: Self.key),
-           let decoded = try? JSONDecoder().decode(Saved.self, from: data) {
-            s = decoded
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        var s = SavedState()
+        if let data = defaults.data(forKey: SavedState.key) {
+            if let decoded = try? SavedState.decode(data) {
+                s = decoded
+            } else if defaults.data(forKey: SavedState.unreadKey) == nil {
+                // The next save would replace it: keep it aside first.
+                defaults.set(data, forKey: SavedState.unreadKey)
+            }
         }
         onboarded = s.onboarded
         role = s.role
@@ -134,17 +184,18 @@ final class AppStore {
         theme = s.theme
         account = s.account
         showPlacement = !s.onboarded
-        track = Track(rawValue: UserDefaults.standard.string(forKey: Self.trackKey) ?? "") ?? .full
+        track = Track(saved: defaults.string(forKey: SavedState.trackKey))
         // New people choose a track first, then placement runs as before.
         placementStep = s.onboarded ? .welcome : .track
     }
 
     func save() {
-        let s = Saved(onboarded: onboarded, role: role, level: level, path: pathID, learned: learned, reviews: reviews,
+        let s = SavedState(onboarded: onboarded, role: role, level: level, path: pathID, learned: learned, reviews: reviews,
                       quick: quick, practiceMode: practiceMode, practice: practice, reviewList: reviewList,
                       textScale: textScale, still: still, noParticles: noParticles, mirror: mirror, theme: theme,
                       account: account)
-        if let data = try? JSONEncoder().encode(s) { UserDefaults.standard.set(data, forKey: Self.key) }
+        if let data = try? JSONEncoder().encode(s) { defaults.set(data, forKey: SavedState.key) }
+        onSave?()
     }
 
     // MARK: Derived
@@ -160,13 +211,7 @@ final class AppStore {
 
     /// Learned criteria whose next review date has passed, in WCAG order.
     /// On the Cognitive track, refreshers come only from its 23 criteria; the rest keep their schedule for later.
-    var due: [String] {
-        WCAG.order.filter { n in
-            guard learned[n] != nil, let r = reviews[n] else { return false }
-            if onCognitive && !Library.cognitive.contains(n) { return false }
-            return r.due <= now
-        }
-    }
+    var due: [String] { SavedState.due(learned: learned, reviews: reviews, on: track, at: now) }
 
     var defaultDepth: Depth { WCAG.defaultDepth(level: level, role: role) }
     var depth: Depth { depthOverride ?? defaultDepth }
@@ -315,7 +360,8 @@ final class AppStore {
 
     private func setTrackValue(_ t: Track) {
         track = t
-        UserDefaults.standard.set(t.rawValue, forKey: Self.trackKey)
+        defaults.set(t.rawValue, forKey: SavedState.trackKey)
+        onSave?()
     }
 
     // MARK: Paths and scope
@@ -458,7 +504,7 @@ final class AppStore {
 
     // MARK: Settings
 
-    func setTheme(_ t: ThemeChoice) { theme = t; t.apply(); save() }
+    func setTheme(_ t: ThemeChoice) { theme = t; save() }
     func setTextScale(_ v: Double) { textScale = v; save() }
     func toggleStill() { still.toggle(); save() }
     func toggleNoParticles() { noParticles.toggle(); save() }
