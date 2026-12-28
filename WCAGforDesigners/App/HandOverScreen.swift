@@ -25,6 +25,7 @@ struct HandOverScreen: View {
                     case .file(let url):
                         line("Quarto’s shared folder can’t be reached from here. Share your progress as a file instead, and choose Quarto.")
                         ShareLink(item: url) { label("Share the file") }
+                            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
                         Button("Close") { dismiss() }.frame(minHeight: 44)
                     case .failed(let why):
                         line(why)
