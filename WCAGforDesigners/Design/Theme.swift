@@ -102,22 +102,33 @@ enum Face {
     var isMono: Bool { self == .mono || self == .monoSemibold }
 }
 
+/// The bundled fonts, read straight from this package's own files. They are never registered by name:
+/// Quarto has other fonts that share these names (Hanken Grotesk and JetBrains Mono, as variable fonts),
+/// and a second font under one name could change the weight of text in either app. So `.bold()` and Markdown
+/// bold can't find their bold face: set `.sansBold` on that part of the text.
 enum Fonts {
-    /// Registers the bundled fonts once at launch. If a file is missing, `Font.custom` falls back to the system font.
-    static func register() {
+    private static let descriptors: [String: CTFontDescriptor] = {
         let names = ["Newsreader-Regular", "Newsreader-Italic", "HankenGrotesk-Regular", "HankenGrotesk-Medium",
                      "HankenGrotesk-Bold", "JetBrainsMono-Regular", "JetBrainsMono-SemiBold"]
-        for name in names {
-            guard let url = Bundle.main.url(forResource: name, withExtension: "ttf") else { continue }
-            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-        }
+        return Dictionary(uniqueKeysWithValues: names.compactMap { name in
+            guard let url = Bundle.module.url(forResource: name, withExtension: "ttf", subdirectory: "Fonts"),
+                  let found = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor],
+                  let first = found.first else { return nil }
+            return (name, first)
+        })
+    }()
+
+    /// A face at exactly this size. If its file is missing, the system font.
+    static func fixed(_ face: Face, _ size: CGFloat) -> Font {
+        guard let descriptor = descriptors[face.postScriptName] else { return .system(size: size) }
+        return Font(CTFontCreateWithFontDescriptor(descriptor, size, nil))
     }
 
     /// Picks the Dynamic Type style a design size should scale with.
-    static func textStyle(for size: CGFloat) -> Font.TextStyle {
+    static func textStyle(for size: CGFloat) -> UIFont.TextStyle {
         switch size {
         case 34...: return .largeTitle
-        case 26..<34: return .title
+        case 26..<34: return .title1
         case 20..<26: return .title3
         case 16..<20: return .body
         case 14..<16: return .subheadline
@@ -126,8 +137,11 @@ enum Fonts {
     }
 
     /// The design's pixel size, scaled by the in-app text size setting and by Dynamic Type.
-    static func font(_ face: Face, _ size: CGFloat, scale: CGFloat) -> Font {
-        Font.custom(face.postScriptName, size: size * scale, relativeTo: textStyle(for: size))
+    static func font(_ face: Face, _ size: CGFloat, scale: CGFloat, type: DynamicTypeSize) -> Font {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(type))
+        // Whole points, as `Font.custom(_:size:relativeTo:)` gives, so text is exactly the size it always was.
+        let scaled = UIFontMetrics(forTextStyle: textStyle(for: size)).scaledValue(for: size * scale, compatibleWith: traits)
+        return fixed(face, scaled.rounded())
     }
 }
 
@@ -142,13 +156,14 @@ extension EnvironmentValues {
 
 struct FaceModifier: ViewModifier {
     @Environment(\.uiScale) var scale
+    @Environment(\.dynamicTypeSize) var type
     let face: Face
     let size: CGFloat
     var tracking: CGFloat = 0
     var lineHeight: CGFloat? = nil
 
     func body(content: Content) -> some View {
-        let font = Fonts.font(face, size, scale: scale)
+        let font = Fonts.font(face, size, scale: scale, type: type)
         // CSS line-height → SwiftUI line spacing (extra space between lines).
         let spacing = lineHeight.map { max(0, ($0 - 1.2) * size * scale) } ?? 0
         content
@@ -180,11 +195,35 @@ enum ThemeChoice: String, Codable, CaseIterable {
         switch self { case .auto: return .unspecified; case .light: return .light; case .dark: return .dark }
     }
 
-    /// Applying the style to the window avoids SwiftUI's `preferredColorScheme(nil)` not reverting to Auto.
+    var colorScheme: ColorScheme? {
+        switch self { case .auto: return nil; case .light: return .light; case .dark: return .dark }
+    }
+
+    /// Only when this is the whole app. Applying the style to the window avoids SwiftUI's `preferredColorScheme(nil)` not reverting to Auto.
     func apply() {
         for scene in UIApplication.shared.connectedScenes {
             guard let ws = scene as? UIWindowScene else { continue }
             for w in ws.windows { w.overrideUserInterfaceStyle = interfaceStyle }
+        }
+    }
+}
+
+/// The app's own light or dark setting. On its own, it sets the app's windows, as always. Inside another
+/// app, it asks for the scheme only while it is in front, and leaves every window alone.
+struct ThemeScope: ViewModifier {
+    @Environment(AppStore.self) var store
+    @Environment(\.scenePhase) var phase
+    @Environment(\.allApps) var allApps
+    @Environment(\.isFront) var isFront
+
+    func body(content: Content) -> some View {
+        if allApps != nil {
+            content.preferredColorScheme(isFront ? store.theme.colorScheme : nil)
+        } else {
+            content
+                .onAppear { store.theme.apply() }
+                .onChange(of: store.theme) { _, theme in theme.apply() }
+                .onChange(of: phase) { _, p in if p == .active { store.theme.apply() } }
         }
     }
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Demo-only fonts: fixed sizes, so the demo shows the effect it is teaching rather than following Dynamic Type.
-private func demoFont(_ face: Face, _ size: CGFloat) -> Font { Font.custom(face.postScriptName, fixedSize: size) }
+private func demoFont(_ face: Face, _ size: CGFloat) -> Font { Fonts.fixed(face, size) }
 
 /// A labelled option chip that toggles on and off (used where several cues can be combined).
 private struct ToggleChip: View {

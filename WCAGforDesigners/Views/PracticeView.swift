@@ -3,6 +3,8 @@ import SwiftUI
 struct PracticeView: View {
     @Environment(AppStore.self) var store
     @Environment(\.layout) var layout
+    @Environment(\.uiScale) var scale
+    @Environment(\.dynamicTypeSize) var type
 
     var body: some View {
         let items = store.practiceItems
@@ -92,7 +94,8 @@ struct PracticeView: View {
             ? (right ? "It stays lit. Next review in \(store.nextReviewDays(for: item.criterion)) days." : "It comes back tomorrow, until it sticks.")
             : item.why
         VStack(alignment: .leading, spacing: 12) {
-            (Text(head).foregroundStyle(right ? T.green : T.rust).bold() + Text(" " + why).foregroundStyle(T.ink))
+            (Text(head).font(Fonts.font(.sansBold, 16, scale: scale, type: type)).foregroundStyle(right ? T.green : T.rust)
+                + Text(" " + why).foregroundStyle(T.ink))
                 .face(.sans, 16, lineHeight: 1.5)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
