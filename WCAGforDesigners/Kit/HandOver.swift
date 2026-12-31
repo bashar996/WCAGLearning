@@ -142,7 +142,9 @@ public struct HandOver: Codable, Equatable {
         track = (try? Data(contentsOf: folder.appendingPathComponent(Self.trackFile))).flatMap { String(data: $0, encoding: .utf8) }
     }
 
-    // MARK: One file, for the share sheet
+    // MARK: One file, for the share sheet and the save screen
+
+    public static let fileName = "Design Accessibly progress"
 
     public init(file: URL) throws {
         guard let data = try? Data(contentsOf: file) else { throw Problem.nothingThere }
@@ -150,11 +152,14 @@ public struct HandOver: Codable, Equatable {
         self = copy
     }
 
+    /// What the one file holds.
+    func fileData() throws -> Data { try JSONEncoder().encode(self) }
+
     /// Writes the same copy as one file in a temporary folder and returns where it is.
     public func file() throws -> URL {
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("Design Accessibly progress.\(Self.fileExtension)")
-        try JSONEncoder().encode(self).write(to: url, options: .atomic)
+            .appendingPathComponent("\(Self.fileName).\(Self.fileExtension)")
+        try fileData().write(to: url, options: .atomic)
         return url
     }
 }

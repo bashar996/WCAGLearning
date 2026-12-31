@@ -13,26 +13,10 @@ struct YouView: View {
                 accountCard.padding(.top, 8)
             }
             MatrixView(level: store.level, role: store.role)
-            HStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 2) {
-                    (Text("\(store.learnedCount)") + Text(" / \(WCAG.total)").foregroundStyle(T.muted))
-                        .face(.serif, 40).foregroundStyle(T.ink)
-                    Text("criteria learned").face(.sans, 14).foregroundStyle(T.muted)
-                }
-                .padding(.vertical, 14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(store.due.count)").face(.serif, 40).foregroundStyle(T.ink)
-                    Text("due for review").face(.sans, 14).foregroundStyle(T.muted)
-                }
-                .padding(.vertical, 14).padding(.leading, 14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .leading) { Rectangle().fill(T.line).frame(width: 1) }
-                .accessibilityElement(children: .combine)
+            VStack(alignment: .leading, spacing: 16) {
+                counts
+                CopyButtons()
             }
-            .overlay(alignment: .top) { Rectangle().fill(T.line).frame(height: 1) }
-            .overlay(alignment: .bottom) { Rectangle().fill(T.line).frame(height: 1) }
         } second: {
             VStack(alignment: .leading, spacing: 12) {
                 Text("LEARNING TRACK").kicker().accessibilityAddTraits(.isHeader)
@@ -94,6 +78,29 @@ struct YouView: View {
             AccountSheetView(initial: s)
                 .environment(store)
         }
+    }
+
+    private var counts: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                (Text("\(store.learnedCount)") + Text(" / \(WCAG.total)").foregroundStyle(T.muted))
+                    .face(.serif, 40).foregroundStyle(T.ink)
+                Text("criteria learned").face(.sans, 14).foregroundStyle(T.muted)
+            }
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(store.due.count)").face(.serif, 40).foregroundStyle(T.ink)
+                Text("due for review").face(.sans, 14).foregroundStyle(T.muted)
+            }
+            .padding(.vertical, 14).padding(.leading, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .leading) { Rectangle().fill(T.line).frame(width: 1) }
+            .accessibilityElement(children: .combine)
+        }
+        .overlay(alignment: .top) { Rectangle().fill(T.line).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(T.line).frame(height: 1) }
     }
 
     private var accountCard: some View {
