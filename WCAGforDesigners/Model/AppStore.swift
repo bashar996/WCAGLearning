@@ -158,15 +158,7 @@ final class AppStore {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        var s = SavedState()
-        if let data = defaults.data(forKey: SavedState.key) {
-            if let decoded = try? SavedState.decode(data) {
-                s = decoded
-            } else if defaults.data(forKey: SavedState.unreadKey) == nil {
-                // The next save would replace it: keep it aside first.
-                defaults.set(data, forKey: SavedState.unreadKey)
-            }
-        }
+        let s = Self.read(defaults)
         onboarded = s.onboarded
         role = s.role
         level = s.level
@@ -189,13 +181,90 @@ final class AppStore {
         placementStep = s.onboarded ? .welcome : .track
     }
 
-    func save() {
-        let s = SavedState(onboarded: onboarded, role: role, level: level, path: pathID, learned: learned, reviews: reviews,
+    private static func read(_ defaults: UserDefaults) -> SavedState {
+        guard let data = defaults.data(forKey: SavedState.key) else { return SavedState() }
+        if let decoded = try? SavedState.decode(data) { return decoded }
+        // The next save would replace it: keep it aside first.
+        if defaults.data(forKey: SavedState.unreadKey) == nil { defaults.set(data, forKey: SavedState.unreadKey) }
+        return SavedState()
+    }
+
+    /// Everything that is saved, as it is now.
+    var saved: SavedState {
+        SavedState(onboarded: onboarded, role: role, level: level, path: pathID, learned: learned, reviews: reviews,
                       quick: quick, practiceMode: practiceMode, practice: practice, reviewList: reviewList,
                       textScale: textScale, still: still, noParticles: noParticles, mirror: mirror, theme: theme,
                       account: account)
-        if let data = try? JSONEncoder().encode(s) { defaults.set(data, forKey: SavedState.key) }
+    }
+
+    func save() {
+        if let data = try? JSONEncoder().encode(saved) { defaults.set(data, forKey: SavedState.key) }
         onSave?()
+    }
+
+    // MARK: Save a copy, bring one back
+
+    /// What counts as progress: a saved copy is out of date once any of it changes. Settings don't count.
+    struct Progress: Equatable {
+        var learned: [String: Date]
+        var reviews: [String: ReviewState]
+        var quick: [String: Int]
+        var practice: [String: PracticeProgress]
+    }
+
+    private var progressNow: Progress { Progress(learned: learned, reviews: reviews, quick: quick, practice: practice) }
+
+    /// The progress in the last copy saved since the app opened.
+    private var copied: Progress?
+
+    /// True from a real save until progress changes.
+    var isCopied: Bool { copied == progressNow }
+
+    /// A copy of what is stored, and the call to make once it is really saved somewhere.
+    func makeCopy() throws -> (copy: HandOver, wasSaved: () -> Void) {
+        let progress = progressNow
+        return (try HandOver(reading: defaults), { [weak self] in self?.copied = progress })
+    }
+
+    /// Puts a copy in place of what is here and shows it in You. Returns false, with nothing changed, if there
+    /// is progress here and `replacing` is false. Throws, with nothing changed, if the copy isn't good.
+    func bringBack(_ copy: HandOver, replacing: Bool = false) throws -> Bool {
+        guard case .copied = try HandOverImport.bringBack(copy, replacing: replacing, into: defaults) else { return false }
+        reload()
+        return true
+    }
+
+    /// Reads everything again after a copy was brought back, and starts the session afresh in You.
+    private func reload() {
+        let s = Self.read(defaults)
+        onboarded = true // Someone who has been here before skips placement.
+        role = s.role
+        level = s.level
+        pathID = s.path
+        learned = s.learned
+        reviews = s.reviews
+        quick = s.quick
+        practiceMode = s.practiceMode
+        practice = s.practice
+        reviewList = s.reviewList
+        textScale = s.textScale
+        still = s.still
+        noParticles = s.noParticles
+        mirror = s.mirror
+        theme = s.theme
+        account = s.account
+        track = Track(saved: defaults.string(forKey: SavedState.trackKey))
+
+        copied = nil
+        depthOverride = nil
+        diagIndex = 0
+        diagAnswers = []
+        now = Date()
+        stacks = [:]
+        tab = .you
+        placementStep = .welcome
+        showPlacement = false
+        if s.onboarded { onSave?() } else { save() }
     }
 
     // MARK: Derived

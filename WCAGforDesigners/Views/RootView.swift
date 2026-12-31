@@ -14,6 +14,7 @@ struct RootView: View {
     @Environment(\.allApps) var allApps
     /// How far down the strip the first control goes, clear of the camera, clock and battery.
     @State private var stripTop: CGFloat = 0
+    @State private var copyFlow = CopyFlow()
 
     static let railWidth: CGFloat = 60
     /// The strip the system keeps at the side of an iPhone Duo.
@@ -36,6 +37,7 @@ struct RootView: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility3)
         .tint(T.ink)
         .modifier(ThemeScope())
+        .modifier(CopyScreens(flow: copyFlow))
         .background { if allApps != nil { StatusStripReader(top: $stripTop) } }
         .onChange(of: phase) { _, p in
             if p == .active { store.refreshClock() }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Takes a hand-over into Quarto, once.
+/// Takes a copy in: a hand-over into Quarto, once, or a saved copy whenever the person brings one back.
 public enum HandOverImport {
     /// What came over.
     public struct Summary: Codable, Equatable {
@@ -38,22 +38,46 @@ public enum HandOverImport {
         guard done(in: defaults) == nil else { return .alreadyCopied }
         guard !hasWork(in: defaults) else { return .workHere }
         let saved = try copy.checked()
+        try keep(copy, saved, in: defaults)
 
+        let summary = Summary(copy.manifest)
+        defaults.set(try JSONEncoder().encode(summary), forKey: doneKey)
+        return .copied(summary)
+    }
+
+    /// Brings back a copy the person saved themselves, as many times as they like. With progress here already it
+    /// changes nothing and returns `.workHere`, unless `replacing` says they agreed to lose it.
+    ///
+    /// Separate from `run`: it neither looks at nor sets the mark of Quarto's one-time copy. If anything is
+    /// wrong it throws, and what was here before is still here.
+    public static func bringBack(_ copy: HandOver, replacing: Bool = false, into defaults: UserDefaults = .standard) throws -> Result {
+        let saved = try copy.checked()
+        // A copy with no state would only erase.
+        guard copy.state != nil else { throw HandOver.Problem.nothingThere }
+        guard replacing || !hasWork(in: defaults) else { return .workHere }
+        try keep(copy, saved, in: defaults)
+        return .copied(Summary(copy.manifest))
+    }
+
+    /// Saves a checked copy, reads it back and compares. If it isn't the same, puts back what was here and throws.
+    private static func keep(_ copy: HandOver, _ saved: SavedState, in defaults: UserDefaults) throws {
         let before = (state: defaults.data(forKey: SavedState.key), track: defaults.string(forKey: SavedState.trackKey))
         defaults.put(copy.state, SavedState.key)
         defaults.put(copy.track, SavedState.trackKey)
         let kept = defaults.data(forKey: SavedState.key)
         guard kept == copy.state, defaults.string(forKey: SavedState.trackKey) == copy.track,
-              try kept.map(SavedState.decode) ?? SavedState() == saved
+              (try? kept.map(SavedState.decode) ?? SavedState()) == saved
         else {
             defaults.put(before.state, SavedState.key)
             defaults.put(before.track, SavedState.trackKey)
             throw HandOver.Problem.notKept
         }
+    }
+}
 
-        let summary = Summary(learned: copy.manifest.learned, reviewsDue: copy.manifest.reviewsDue, date: copy.manifest.date)
-        defaults.set(try JSONEncoder().encode(summary), forKey: doneKey)
-        return .copied(summary)
+private extension HandOverImport.Summary {
+    init(_ manifest: HandOver.Manifest) {
+        self.init(learned: manifest.learned, reviewsDue: manifest.reviewsDue, date: manifest.date)
     }
 }
 
