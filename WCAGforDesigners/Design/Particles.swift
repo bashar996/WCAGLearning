@@ -217,7 +217,7 @@ final class ParticleSim {
             }
         case .color:
             let risk = Color(rgb: VisionSimulation.apply(0xE0533D, mode: o.cvd))
-            let ok = Color(rgb: VisionSimulation.apply(0x3FA34D, mode: o.cvd))
+            let ok = Color(rgb: VisionSimulation.apply(0x3FA42A, mode: o.cvd))
             for p in projects {
                 let x = p.x + sin(t * 0.6 + p.ph) * 3, y = p.y + cos(t * 0.5 + p.ph) * 3
                 if o.shapes && p.risk {

@@ -291,8 +291,11 @@ struct DraggingRules {
         }
     }
 
+    /// A card that is already in Done can't be dragged or moved, so a new design starts again from To do.
     mutating func choose(_ new: Fix) -> String {
-        fix = fix == new ? nil : new
+        let next = fix == new ? nil : new
+        if done { self = DraggingRules() }
+        fix = next
         armed = false
         return hint
     }
@@ -511,6 +514,6 @@ struct NameRoleRules {
         if passes { return "Three small notes in the design file. Try the call again." }
         if notes.contains(.name) && !notes.contains(.state) { return "Now you can find it. Is it on or off? Add the state." }
         if pressedWrong { return "The drawing was clear. The code said “button” four times." }
-        return "Use the three keys below, the way a screen reader moves."
+        return "Use the three keys above, the way a screen reader moves."
     }
 }

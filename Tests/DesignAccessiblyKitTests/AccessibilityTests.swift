@@ -39,9 +39,9 @@ final class AccessibilityTests: XCTestCase {
 
     /// The demo's red and green, worked out by hand from the published matrices.
     func testTheSimulationMatchesThePublishedModel() {
-        let red: UInt32 = 0xE0533D, green: UInt32 = 0x3FA34D
-        let expected: [(String, UInt32, UInt32)] = [("none", red, green), ("deutan", 0x9D8E38, 0x998C53),
-                                                    ("protan", 0x7A6F3A, 0xA59545), ("achro", 0x828282, 0x909090)]
+        let red: UInt32 = 0xE0533D, green: UInt32 = 0x3FA42A
+        let expected: [(String, UInt32, UInt32)] = [("none", red, green), ("deutan", 0x9D8E38, 0x9C8D37),
+                                                    ("protan", 0x7A6F3A, 0xA89513), ("achro", 0x828282, 0x909090)]
         for (mode, risk, ok) in expected {
             XCTAssertEqual(VisionSimulation.apply(red, mode: mode), risk, mode)
             XCTAssertEqual(VisionSimulation.apply(green, mode: mode), ok, mode)
@@ -50,8 +50,8 @@ final class AccessibilityTests: XCTestCase {
         for gray: UInt32 in [0xFFFFFF, 0x000000, 0x808080] {
             for mode in ["deutan", "protan", "achro"] { XCTAssertEqual(VisionSimulation.apply(gray, mode: mode), gray, mode) }
         }
-        // The point of the demo: with deuteranopia, lightness doesn't give the red ones away.
-        XCTAssertLessThan(ContrastMath.ratio(0x9D8E38, 0x998C53), 1.05)
+        // The point of the demo: with deuteranopia, neither lightness nor hue gives the red ones away.
+        XCTAssertLessThan(ContrastMath.ratio(0x9D8E38, 0x9C8D37), 1.05)
     }
 
     func testTheDotsAreDescribed() {

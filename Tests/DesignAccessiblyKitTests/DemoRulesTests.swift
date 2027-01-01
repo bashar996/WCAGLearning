@@ -80,6 +80,11 @@ final class DemoRulesTests: XCTestCase {
         XCTAssertEqual(s.place(2), "Moved to Done.")
         XCTAssertTrue(s.passes && s.done)
         XCTAssertEqual("\(s.score) \(s.scoreText)", "2 taps, and it’s in Done")
+
+        // A new design starts again, or the card would be stuck in Done.
+        _ = s.choose(.handle)
+        XCTAssertTrue(s.column == 0 && s.fix == .handle && s.traces.isEmpty)
+        XCTAssertEqual("\(s.score) \(s.scoreText)", "0 drags, so far")
     }
 
     // MARK: 3.3.8

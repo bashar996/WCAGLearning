@@ -489,8 +489,8 @@ struct DraggingDemo: View {
     let tint: Tint
     @State private var rules = DraggingRules()
     @State private var hold: Hold?
-    /// The press slipped and the finger is still down: nothing more happens until it lifts.
-    @State private var slipped = false
+    /// Where the drag that slipped began. Its finger may still be down, so nothing more happens until a new drag.
+    @State private var slipped: CGPoint?
     @State private var showing: Task<Void, Never>?
     @State private var width: CGFloat = 334
     @State private var tapDots: [CGPoint] = []
@@ -516,6 +516,7 @@ struct DraggingDemo: View {
                 ForEach(DraggingRules.Fix.allCases, id: \.self) { fix in
                     DemoChip(label: fix.label, on: rules.fix == fix) {
                         letGo()
+                        if rules.done { tapDots = [] }
                         Spoken.announce(rules.choose(fix))
                     }
                 }
@@ -681,7 +682,9 @@ struct DraggingDemo: View {
     }
 
     private func moved(_ value: DragGesture.Value) {
-        guard !slipped, showing == nil, !rules.done else { return }
+        // A drag reports no movement first, so a new one counts even from exactly the same point.
+        if value.translation == .zero { slipped = nil }
+        guard slipped != value.startLocation, showing == nil, !rules.done else { return }
         var h = hold ?? Hold(start: value.startLocation, trace: [value.startLocation])
         h.moves += 1
         let q = DraggingRules.shake(Double(h.moves) * 0.6, seed: rules.tries + 1)
@@ -695,14 +698,14 @@ struct DraggingDemo: View {
         if !h.moved { h.offset = .zero; h.tilt = 0 }
         hold = h
         if h.dx >= limit {
-            slipped = true
+            slipped = value.startLocation
             land()
         }
     }
 
     /// The finger went up, or the system took the touch away.
     private func lifted() {
-        slipped = false
+        slipped = nil
         guard showing == nil, let hold else { return }
         if hold.moved { land() } else { self.hold = nil }
     }
