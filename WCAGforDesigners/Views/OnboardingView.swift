@@ -66,15 +66,6 @@ struct OnboardingView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Your track")
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Been here before?").face(.sansBold, 17).foregroundStyle(T.ink)
-                    .accessibilityAddTraits(.isHeader)
-                BringBackButton(title: "Bring back a copy", filled: true)
-            }
-            .padding(.top, 18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .top) { Rectangle().fill(T.line).frame(height: 1) }
-            .padding(.top, 10)
         }
     }
 

@@ -46,14 +46,6 @@ A regular iPhone gets the standard bottom tab bar because that is Apple's guidan
 
 Progress, placement, settings and the profile are saved on the device in `UserDefaults`.
 
-## Save a copy, bring it back
-
-- **Save a copy** (You, under the counts) opens the system's save screen with the hand-over file described below. After a real save the button shows Saved and the count, until progress changes or the app is opened again.
-- **Bring back** opens the system's file picker. The copy is checked (format, checksum, that it reads, both counts) before anything is stored. If there is progress here already, the app asks "Replace what's here?" with both counts. If anything is wrong, what was there stays.
-- On a fresh install, the first screen offers **Bring back a copy**. It skips placement and opens You.
-
-A copy holds everything that is saved, settings and profile included. This is separate from Quarto's one-time import (`HandOverImport.run`): it can be done as often as you like, and neither affects the other.
-
 ## Quarto
 
 Design Accessibly also runs inside Quarto, an app that holds several apps on a shelf. Two things here serve that:
@@ -61,7 +53,7 @@ Design Accessibly also runs inside Quarto, an app that holds several apps on a s
 - **The package.** Everything except the app's entry point is the Swift package `DesignAccessiblyKit` (`Package.swift`), which this app uses too. A host makes one `DesignAccessiblySession` and shows a `DesignAccessiblyRootView`. Given `allApps`, the interface adds the All apps button: on the right-edge bar below the clock (Back, All apps, then the lesson's tick, with the tabs at the bottom), or at the top left on a regular iPhone.
 - **The hand-over.** When it opens and after each save, this app writes a copy of its progress to the App Group `group.app.slipbox.Slipbox`, in "Design Accessibly hand-over": the saved state, the track and, last, a manifest with the date, the counts and a checksum. Quarto opens `designaccessibly-old://hand-over`, which makes a fresh copy and shows "Your progress is copied." Quarto checks the copy, imports it once and never writes back. If the App Group can't be reached, the screen shares the same copy as a file.
 
-This app only reads its own progress for the copy; it never changes or removes it. **Never delete the app to update it:** its progress is only on the phone, and in any copy you saved.
+This app only reads its own progress for the copy; it never changes or removes it. **Never delete the app to update it:** its progress is only on the phone.
 
 ## Accessibility
 
@@ -81,7 +73,7 @@ content/                 lesson copy, shared by iOS, web and Electron
   cognitive.json         the Cognitive track: groups, order, and the “Who this helps” notes
 tools/gen-content.js     validates content/ and generates Library.swift
 Package.swift            DesignAccessiblyKit: everything below except App/
-Tests/                   the package's tests (the hand-over, bringing a copy back, font sizes)
+Tests/                   the package's tests (the hand-over, font sizes)
 Config/                  the app's Info.plist additions and entitlements
 WCAGforDesigners.xcodeproj
 WCAGforDesigners/
@@ -89,7 +81,7 @@ WCAGforDesigners/
   Kit/          what a host uses: session, root view, All apps button, hand-over and import
   Model/        Library.swift (generated, do not edit), Models.swift, AppStore.swift (state + persistence)
   Design/       Theme (colours, fonts), Components, Particles (poster and demo engine)
-  Views/        Root (layout + rail), Today, Learn, Criterion, Demos + NewDemos, Practice, You, Copy (save and bring back), Account, Onboarding
+  Views/        Root (layout + rail), Today, Learn, Criterion, Demos + NewDemos, Practice, You, Account, Onboarding
   Resources/Fonts   Newsreader, Hanken Grotesk, JetBrains Mono (static instances, SIL OFL)
 licenses/       font licences
 ```
