@@ -139,7 +139,8 @@ struct YouView: View {
             HStack(spacing: 12) {
                 Text(label).face(.sansMedium, 17).foregroundStyle(T.ink)
                 Spacer(minLength: 8)
-                HStack(spacing: 6) { chips() }
+                // Chips can wrap their words, so without this the spacer would take their room.
+                HStack(spacing: 6) { chips() }.fixedSize()
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text(label).face(.sansMedium, 17).foregroundStyle(T.ink)

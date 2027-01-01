@@ -131,8 +131,6 @@ struct ToastView: View {
                 .padding(.bottom, 28)
                 .frame(maxWidth: .infinity, alignment: spread ? .trailing : .center)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
-                .accessibilityAddTraits(.updatesFrequently)
-                .onAppear { UIAccessibility.post(notification: .announcement, argument: msg) }
         }
     }
 }

@@ -313,7 +313,10 @@ final class AppStore {
 
     // MARK: Toast
 
-    func say(_ msg: String) {
+    /// Shows a short message and says it to VoiceOver, or says `spoken` when there is more to tell.
+    /// Said here, not when the message appears on screen, so a second one straight after the first is said too.
+    func say(_ msg: String, spoken: String? = nil) {
+        Spoken.announce(spoken ?? msg)
         toastTask?.cancel()
         withAnimation(.easeOut(duration: 0.2)) { toast = msg }
         toastTask = Task { @MainActor [weak self] in
@@ -347,11 +350,20 @@ final class AppStore {
     func answerQuick(_ num: String, _ i: Int) {
         guard quick[num] == nil, let lesson = Library.lessons[num] else { return }
         quick[num] = i
+        let result = Self.quickResult(lesson.quiz, num: num, picked: i)
         if i == lesson.quiz.answer {
             setLearned(num, true)
-            say("Correct — \(num) is now lit on your map.")
+            say("Correct — \(num) is now lit on your map.", spoken: result)
+        } else {
+            Spoken.announce(result)
         }
         save()
+    }
+
+    /// The result of a quick check, as VoiceOver says it.
+    static func quickResult(_ quiz: Quiz, num: String, picked: Int) -> String {
+        picked == quiz.answer ? "Correct. \(quiz.why) \(num) is now lit on your map."
+            : "Not quite. The answer is: \(quiz.options[quiz.answer]). \(quiz.why)"
     }
 
     static func days(_ n: Int) -> Date { Date().addingTimeInterval(Double(n) * 86_400) }

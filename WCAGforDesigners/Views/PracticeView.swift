@@ -34,9 +34,11 @@ struct PracticeView: View {
                 }
             }
         } second: {
-            Segments(colors: items.indices.map { i -> Color in
-                i < p.answers.count ? (p.answers[i] == items[i].answer ? T.green : T.rust) : i == p.index ? T.ink : T.line2
-            })
+            if !items.isEmpty {
+                AnswerSegments(marks: items.indices.map { i -> StepMark in
+                    i < p.answers.count ? (p.answers[i] == items[i].answer ? .right : .wrong) : i == p.index ? .current : .upcoming
+                })
+            }
             if let item {
                 if !layout.spread {
                     scenarioCard(item, index: p.index, total: total)
@@ -45,9 +47,11 @@ struct PracticeView: View {
                     ForEach(Array(item.options.enumerated()), id: \.offset) { i, o in
                         AnswerRow(title: o.title, picked: picked == i, answered: picked != nil, right: i == item.answer,
                                   minHeight: 62) {
-                            Text(o.num).face(.mono, 14).foregroundStyle(o.tint?.color ?? T.muted).frame(width: 48, alignment: .leading)
+                            Text(o.num).face(.mono, 14).foregroundStyle(o.tint?.color ?? T.muted)
+                                .lineLimit(1).fixedSize().frame(minWidth: 54, alignment: .leading)
                         } action: {
                             store.answerPractice(i)
+                            Spoken.announce(spokenResult(item, picked: i))
                         }
                     }
                 }
@@ -85,14 +89,25 @@ struct PracticeView: View {
         .card(radius: 26, padding: 22)
     }
 
+    private func explanation(_ item: AppStore.PracticeItem, right: Bool) -> String {
+        guard store.practiceMode == .review else { return item.why }
+        return right ? "It stays lit. Next review in \(store.nextReviewDays(for: item.criterion)) days."
+            : "It comes back tomorrow, until it sticks."
+    }
+
+    /// The feedback under the answers, as VoiceOver says it. Call it after the answer is stored.
+    private func spokenResult(_ item: AppStore.PracticeItem, picked: Int) -> String {
+        let right = picked == item.answer, answer = item.options[item.answer]
+        let name = store.practiceMode == .role ? "The answer is: \(answer.title)." : "It’s \(answer.num), \(answer.title)."
+        return (right ? "Right." : "Not quite. \(name)") + " " + explanation(item, right: right)
+    }
+
     @ViewBuilder
     private func feedback(_ item: AppStore.PracticeItem, picked: Int, index: Int, total: Int) -> some View {
         let right = picked == item.answer
         let mode = store.practiceMode
         let head = right ? "Right." : mode == .role ? "Not quite." : "It’s \(item.criterion)."
-        let why = mode == .review
-            ? (right ? "It stays lit. Next review in \(store.nextReviewDays(for: item.criterion)) days." : "It comes back tomorrow, until it sticks.")
-            : item.why
+        let why = explanation(item, right: right)
         VStack(alignment: .leading, spacing: 12) {
             (Text(head).font(Fonts.font(.sansBold, 16, scale: scale, type: type)).foregroundStyle(right ? T.green : T.rust)
                 + Text(" " + why).foregroundStyle(T.ink))
@@ -127,13 +142,12 @@ struct PracticeView: View {
             Para(text: summary, size: 17, color: T.ink)
             if !missed.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("WORTH A RE-READ").kicker().padding(.top, 14).padding(.bottom, 6)
+                    Text("WORTH A RE-READ").kicker().accessibilityAddTraits(.isHeader).padding(.top, 14).padding(.bottom, 6)
                     ForEach(missed, id: \.self) { n in
                         let c = WCAG.criterion(n)
                         Button { store.openCriterion(n) } label: {
                             HStack(spacing: 12) {
-                                Text(n).face(.mono, 14).foregroundStyle(c.principle.tint.color).frame(width: 48, alignment: .leading)
-                                Text(c.title).face(.sans, 16).foregroundStyle(T.ink).frame(maxWidth: .infinity, alignment: .leading)
+                                NumberedTitle(num: n, title: c.title, tint: c.principle.tint.color)
                                 Image(systemName: "arrow.right").foregroundStyle(T.ink).flipsForRightToLeftLayoutDirection(true).accessibilityHidden(true)
                             }
                             .padding(.vertical, 8).frame(minHeight: 56)

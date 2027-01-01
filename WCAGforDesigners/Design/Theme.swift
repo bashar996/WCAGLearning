@@ -15,8 +15,10 @@ struct Tint: Hashable {
     static let chip = Tint(light: 0xF3EFE6, dark: 0x2E2A25)
     static let line = Tint(light: 0xDDD6C8, dark: 0x3A362F)
     static let line2 = Tint(light: 0xC4BBA9, dark: 0x524C42)
-    static let mute2 = Tint(light: 0x9A9284, dark: 0x7A7366)
-    static let muted = Tint(light: 0x6B665D, dark: 0xA8A193)
+    /// Outlines and small marks: 3:1 or more on the page and on cards.
+    static let mute2 = Tint(light: 0x8C8476, dark: 0x7A7366)
+    /// Small text: 4.5:1 or more everywhere, the peach corner of the paper included.
+    static let muted = Tint(light: 0x5F5A51, dark: 0xA8A193)
     static let body = Tint(light: 0x4A463F, dark: 0xCFC8BA)
     static let ink = Tint(light: 0x1F1D1A, dark: 0xF0EBE1)
     static let accent = Tint(light: 0x2F4A63, dark: 0xA9C4DE)

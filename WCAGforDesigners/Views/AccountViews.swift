@@ -76,7 +76,7 @@ struct AccountSheetView: View {
         .accessibilityLabel("Log in or sign up")
 
         VStack(alignment: .leading, spacing: 10) {
-            Text("CONTINUE WITH").kicker(size: 13, tracking: 0.08)
+            Text("CONTINUE WITH").kicker(size: 13, tracking: 0.08).accessibilityAddTraits(.isHeader)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                 ForEach(platforms) { p in
                     Button { signIn(via: p.name) } label: {
@@ -237,7 +237,7 @@ struct AccountSheetView: View {
         }
 
         VStack(alignment: .leading, spacing: 10) {
-            Text("YOUR SCOPE").kicker(size: 13, tracking: 0.08)
+            Text("YOUR SCOPE").kicker(size: 13, tracking: 0.08).accessibilityAddTraits(.isHeader)
             FlowLayout(spacing: 8, lineSpacing: 8) {
                 ForEach(Library.roles) { r in
                     Chip(label: r.id, on: store.role == r.id, size: 15) { store.setRole(r.id) }
@@ -247,7 +247,7 @@ struct AccountSheetView: View {
         }
 
         VStack(alignment: .leading, spacing: 0) {
-            Text("SIGN-IN METHODS").kicker(size: 13, tracking: 0.08).padding(.bottom, 8)
+            Text("SIGN-IN METHODS").kicker(size: 13, tracking: 0.08).accessibilityAddTraits(.isHeader).padding(.bottom, 8)
             ForEach(platforms) { p in
                 let on = a.links[p.name] == true
                 HStack(spacing: 12) {
@@ -261,7 +261,9 @@ struct AccountSheetView: View {
                         .padding(.horizontal, 16).frame(minHeight: 44)
                         .background(Capsule().fill(on ? T.chip : Color.clear))
                         .overlay(Capsule().strokeBorder(on ? T.green : T.mute2, lineWidth: 1))
-                        .accessibilityLabel((on ? "Disconnect " : "Connect ") + p.name)
+                        // The name starts with the words on the button, so "Tap Connected" works in Voice Control.
+                        .accessibilityLabel((on ? "Connected, " : "Connect, ") + p.name)
+                        .accessibilityHint(on ? "Disconnects this account" : "")
                 }
                 .frame(minHeight: 60)
                 .overlay(alignment: .top) { Rectangle().fill(T.line).frame(height: 1) }

@@ -93,9 +93,7 @@ struct CriterionView: View {
                         let s = WCAG.criterion(n)
                         Button { store.replaceCriterion(n) } label: {
                             HStack(spacing: 12) {
-                                Text(n).face(.mono, 14).foregroundStyle(p.tint.color).frame(width: 48, alignment: .leading)
-                                Text(s.title).face(.sans, 16).foregroundStyle(T.ink).multilineTextAlignment(.leading)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                NumberedTitle(num: n, title: s.title, tint: p.tint.color)
                                 Text(s.level.rawValue).face(.mono, 12).foregroundStyle(T.muted)
                             }
                             .padding(.vertical, 8).frame(minHeight: 56)
@@ -119,7 +117,7 @@ struct CriterionView: View {
 
         if let demo = d?.demo, layout.spread || store.depth == .see {
             VStack(alignment: .leading, spacing: 14) {
-                Text("TRY IT").kicker()
+                Text("TRY IT").kicker().accessibilityAddTraits(.isHeader)
                 switch demo {
                 case .contrast: ContrastDemo()
                 case .color: ColorDemo()
@@ -192,17 +190,21 @@ struct CriterionView: View {
 
 struct DepthPicker: View {
     @Environment(AppStore.self) var store
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         let sel = store.depth, def = store.defaultDepth
+        // Three across, or one under another when the text is too large for a third of the page.
+        let choices = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 6))
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
+            choices {
                 ForEach(Depth.allCases, id: \.self) { d in
                     let on = sel == d
                     Button { store.depthOverride = d } label: {
                         VStack(spacing: 1) {
                             Text(d.label).face(.sansBold, 15)
-                            Text(d.sub).face(.sans, 13).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(d.sub).face(.sans, 13).multilineTextAlignment(.center)
+                                .lineLimit(type.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.8)
                         }
                         .foregroundStyle(on ? T.onInk : T.body)
                         .padding(.horizontal, 4).padding(.vertical, 6)
@@ -252,7 +254,8 @@ struct DepthContent: View {
                     ForEach(Array(d.takeaways.enumerated()), id: \.offset) { i, t in
                         HStack(alignment: .top, spacing: 16) {
                             Text(String(format: "%02d", i + 1)).face(.serif, 30).foregroundStyle(tint)
-                                .frame(width: 34, alignment: .leading).accessibilityHidden(true)
+                                .lineLimit(1).fixedSize()
+                                .frame(minWidth: 36, alignment: .leading).accessibilityHidden(true)
                             Text(t).face(.sans, 16, lineHeight: 1.5).foregroundStyle(T.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -280,7 +283,7 @@ struct DepthContent: View {
                     Para(text: d.system, size: 17, color: T.ink)
                 }
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("MAKE THE CASE").kicker(tint)
+                    Text("MAKE THE CASE").kicker(tint).accessibilityAddTraits(.isHeader)
                     Text(d.pitch).face(.serif, 26, lineHeight: 1.15).foregroundStyle(T.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }

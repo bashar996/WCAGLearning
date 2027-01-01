@@ -266,9 +266,7 @@ struct CriterionRow: View {
         let tint = c.principle.tint.color
         Button { store.openCriterion(c.num) } label: {
             HStack(spacing: 12) {
-                Text(c.num).face(.mono, 14).foregroundStyle(tint).frame(width: 48, alignment: .leading)
-                Text(c.title).face(.sans, 16, lineHeight: 1.3).foregroundStyle(T.ink).multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                NumberedTitle(num: c.num, title: c.title, tint: tint)
                 if on { Text("●").face(.sans, 14).foregroundStyle(tint).accessibilityLabel("learned") }
                 LevelBadge(level: c.level)
             }

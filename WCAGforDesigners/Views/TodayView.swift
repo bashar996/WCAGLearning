@@ -46,7 +46,7 @@ struct TodayView: View {
                     Text("\(store.due.count)").face(.serif, 46).foregroundStyle(T.ink)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Due for review").face(.sansBold, 17).foregroundStyle(T.ink)
-                        Text("Dimmed dots on your map. Recall them to keep them lit.")
+                        Text("Half-lit dots on your map. Recall them to keep them lit.")
                             .face(.sans, 14, lineHeight: 1.4).foregroundStyle(T.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -101,11 +101,11 @@ struct FeaturedCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Para(text: c.summary)
-                HStack(spacing: 14) {
+                FlowLayout(spacing: 14, lineSpacing: 8) {
                     Button("Begin lesson") { store.openCriterion(c.num) }
                         .buttonStyle(PillButtonStyle(fill: p.tint.color, onFill: T.bg))
-                        .fixedSize()
                     Text(c.lesson?.meta ?? "3 min read").face(.sans, 14).foregroundStyle(T.muted)
+                        .frame(minHeight: 52) // level with the button beside it
                 }
                 .padding(.top, 6)
             }
@@ -117,7 +117,7 @@ struct FeaturedCard: View {
     }
 }
 
-/// All 86 criteria as dots, grouped by principle. Learned dots glow; due ones dim; today's lesson is ringed.
+/// All 86 criteria as dots, grouped by principle. Learned dots glow; due ones are half lit; today's lesson is ringed.
 struct WCAGMap: View {
     @Environment(AppStore.self) var store
 
@@ -128,30 +128,41 @@ struct WCAGMap: View {
             ForEach(Library.principles) { p in
                 let list = WCAG.criteria(in: p)
                 let tint = p.tint.color
+                let lit = list.filter { store.isLearned($0.num) }.count
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text("\(p.id) · \(p.name)").face(.mono, 13, tracking: 0.06).foregroundStyle(tint)
                         Spacer()
-                        Text("\(list.filter { store.isLearned($0.num) }.count)/\(list.count)").face(.mono, 13).foregroundStyle(T.muted)
+                        Text("\(lit)/\(list.count)").face(.mono, 13).foregroundStyle(T.muted)
                     }
                     .padding(.horizontal, 4)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(p.name), \(lit) of \(list.count) learned")
+                    .accessibilityAddTraits(.isHeader)
                     FlowLayout(spacing: 2, lineSpacing: 2) {
                         ForEach(list) { c in
-                            let on = store.isLearned(c.num), f = c.num == featured, dim = on && due.contains(c.num)
-                            let fillColor: Color = dim ? tint.opacity(0.4) : (on ? tint : (f ? Color.clear : T.mute2))
+                            let on = store.isLearned(c.num), f = c.num == featured, half = on && due.contains(c.num)
+                            let fillColor: Color = half ? Color.clear : (on ? tint : (f ? Color.clear : T.mute2))
                             Button { store.openCriterion(c.num) } label: {
                                 ZStack {
                                     Circle()
                                         .fill(fillColor)
                                         .overlay { if f && !on { Circle().strokeBorder(tint, lineWidth: 2) } }
+                                        // Due: a full outline with the left half filled, at the color's full strength.
+                                        .overlay {
+                                            if half {
+                                                Circle().strokeBorder(tint, lineWidth: 1.75)
+                                                Circle().trim(from: 0.25, to: 0.75).fill(tint)
+                                            }
+                                        }
                                         .frame(width: on || f ? 12 : 6, height: on || f ? 12 : 6)
-                                        .shadow(color: on && !dim ? tint.opacity(0.7) : .clear, radius: 5)
+                                        .shadow(color: on && !half ? tint.opacity(0.7) : .clear, radius: 5)
                                 }
                                 .frame(width: 24, height: 24)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(PressStyle())
-                            .accessibilityLabel("\(c.num) \(c.title)" + (dim ? ", due for review" : on ? ", learned" : ""))
+                            .accessibilityLabel("\(c.num) \(c.title)" + (half ? ", due for review" : on ? ", learned" : ""))
                         }
                     }
                 }
@@ -195,7 +206,8 @@ struct PathList: View {
                 let x = WCAG.criterion(n), on = store.isLearned(n), isNext = n == next
                 Button { store.openCriterion(n) } label: {
                     HStack(spacing: 14) {
-                        Text(String(format: "%02d", i + 1)).face(.mono, 13).foregroundStyle(T.muted).frame(width: 26, alignment: .leading)
+                        Text(String(format: "%02d", i + 1)).face(.mono, 13).foregroundStyle(T.muted)
+                            .lineLimit(1).fixedSize().frame(minWidth: 26, alignment: .leading)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(n) · \(x.level.rawValue)").face(.mono, 13).foregroundStyle(x.principle.tint.color)
                             Text(x.title).face(.sansMedium, 17).foregroundStyle(T.ink).multilineTextAlignment(.leading)

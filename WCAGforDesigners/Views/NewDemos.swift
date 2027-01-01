@@ -51,6 +51,7 @@ struct FocusDemo: View {
             : !sizeOK && !changeOK ? "Too thin and too faint. Visible enough for 2.4.7, maybe, but not for 2.4.13."
             : !sizeOK ? "The colour is strong enough, but the ring is thinner than a 2px perimeter. Drag it thicker."
             : "Thick enough, but the ring barely differs from the surface behind it. Pick a colour with 3:1 or more."
+        let verdict = Spoken.verdict("Size", sizeOK) + " " + Spoken.verdict("Change", changeOK)
 
         VStack(alignment: .leading, spacing: 14) {
             Text("Tune the focus ring until it passes. The ring is drawn outside the button, so it is compared with the surface it covers.")
@@ -70,7 +71,7 @@ struct FocusDemo: View {
 
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(ContrastMath.format(change)).face(.serif, 54).foregroundStyle(T.ink).contentTransition(.numericText())
+                    Text(ContrastMath.format(change)).face(.serif, 54).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.5).contentTransition(.numericText())
                     Text("change when focused").face(.sans, 14).foregroundStyle(T.muted)
                 }
                 Spacer(minLength: 0)
@@ -83,7 +84,7 @@ struct FocusDemo: View {
             Slider(value: $thickness, in: 1...4, step: 0.5)
                 .frame(minHeight: 44)
                 .accessibilityLabel("Ring thickness")
-                .accessibilityValue("\(String(format: "%.1f", thickness)) pixels")
+                .accessibilityValue("\(String(format: "%.1f", thickness)) pixels. \(verdict)")
             HStack {
                 Text("Ring thickness")
                 Spacer()
@@ -95,6 +96,7 @@ struct FocusDemo: View {
             chooser("SURFACE", names: surfaces.map(\.name), selected: $surfaceIndex)
             Para(text: hint, size: 15)
         }
+        .onChange(of: [ringIndex, surfaceIndex]) { Spoken.announce("\(ContrastMath.format(change)). \(verdict)") }
     }
 
     private func sample(focused: Bool, surface: UInt32, ring: UInt32?) -> some View {
@@ -193,7 +195,7 @@ struct ResizeDemo: View {
 
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(pct)%").face(.serif, 54).foregroundStyle(T.ink).contentTransition(.numericText())
+                    Text("\(pct)%").face(.serif, 54).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.5).contentTransition(.numericText())
                     Text("text size").face(.sans, 14).foregroundStyle(T.muted)
                 }
                 Spacer(minLength: 0)
@@ -207,7 +209,7 @@ struct ResizeDemo: View {
                 .frame(minHeight: 44)
                 .accessibilityLabel("Text size")
                 .accessibilityValue("\(pct) percent" + (lost ? ", content cut off" : ""))
-            HStack(spacing: 8) {
+            FlowLayout(spacing: 8, lineSpacing: 8) {
                 Chip(label: "Fixed height", on: fixed, height: 40) { fixed = true }
                 Chip(label: "Hugs content", on: !fixed, height: 40) { fixed = false }
             }
@@ -215,6 +217,7 @@ struct ResizeDemo: View {
             .accessibilityLabel("Card layout")
             Para(text: hint, size: 15)
         }
+        .onChange(of: fixed) { Spoken.announce(lost ? "Text is cut off." : "Nothing is cut off.") }
     }
 
     private func card(_ s: CGFloat) -> some View {
@@ -331,6 +334,10 @@ struct FormErrorDemo: View {
             }
             Para(text: hint, size: 15)
         }
+        .onChange(of: [icon, message]) {
+            Spoken.announce(Spoken.verdict("1.4.1, not colour alone,", icon || message) + " "
+                + Spoken.verdict("3.3.1, in text,", message))
+        }
     }
 }
 
@@ -340,6 +347,8 @@ struct ReadingOrderDemo: View {
     @State var byRows = true
     @State var playing: Int? = nil
     @State var task: Task<Void, Never>? = nil
+    @State private var speaker = Speaker()
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     private let steps = ["Download the app", "Create an account", "Verify your email", "Pick your level", "Choose a path", "Start lesson one"]
 
@@ -364,7 +373,7 @@ struct ReadingOrderDemo: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Setup steps")
 
-            HStack(spacing: 8) {
+            FlowLayout(spacing: 8, lineSpacing: 8) {
                 Chip(label: "Code across rows", on: byRows, height: 40) { setRows(true) }
                 Chip(label: "Code down columns", on: !byRows, height: 40) { setRows(false) }
             }
@@ -373,6 +382,10 @@ struct ReadingOrderDemo: View {
 
             Button(playing == nil ? "▶ Hear the reading order" : "■ Stop") { togglePlay() }
                 .buttonStyle(PillButtonStyle(fill: playing == nil ? nil : T.ink))
+                .accessibilityLabel(playing == nil ? "Hear the reading order" : "Stop")
+            if playing != nil && !voiceOver {
+                Text("No sound? Turn off Silent Mode.").face(.sans, 14).foregroundStyle(T.muted)
+            }
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("A SCREEN READER SAYS").kicker(size: 12)
@@ -387,7 +400,8 @@ struct ReadingOrderDemo: View {
                  : "Now the code runs down each column, the same order the steps are meant to be done in. Turn on VoiceOver and swipe through to hear it.",
                  size: 15)
         }
-        .onDisappear { task?.cancel() }
+        .onChange(of: byRows) { Spoken.announce(Spoken.verdict("Order keeps its meaning:", !byRows)) }
+        .onDisappear { stop() }
     }
 
     private func tile(_ i: Int, order: [Int]) -> some View {
@@ -412,22 +426,28 @@ struct ReadingOrderDemo: View {
     }
 
     private func setRows(_ rows: Bool) {
-        task?.cancel()
-        playing = nil
+        stop()
         byRows = rows
     }
 
+    private func stop() {
+        task?.cancel()
+        speaker.stop()
+        playing = nil
+    }
+
+    /// Lights the tiles in the code's order and says each one. With VoiceOver on, VoiceOver says the whole order
+    /// itself, so two voices never talk at once, and the tiles light up on a timer.
     private func togglePlay() {
-        if playing != nil {
-            task?.cancel()
-            playing = nil
-            return
-        }
+        guard playing == nil else { stop(); return }
         let order = codeOrder
+        let lines = order.map { "Step \($0 + 1). \(steps[$0])." }
+        playing = order[0]
+        if voiceOver { Spoken.announce(lines.joined(separator: " ")) }
         task = Task { @MainActor in
-            for i in order {
+            for (i, line) in zip(order, lines) {
                 withAnimation(.easeInOut(duration: 0.15)) { playing = i }
-                try? await Task.sleep(nanoseconds: 800_000_000)
+                if voiceOver { try? await Task.sleep(for: .seconds(2)) } else { await speaker.say(line) }
                 if Task.isCancelled { return }
             }
             withAnimation { playing = nil }

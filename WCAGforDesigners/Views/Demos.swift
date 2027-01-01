@@ -38,23 +38,23 @@ struct ContrastDemo: View {
             : r >= 3 ? "OK for large text only. Headlines yes; body copy no." : "Fails for all text. Drag toward darker."
 
         VStack(alignment: .leading, spacing: 14) {
-            ZStack(alignment: .bottomLeading) {
-                ParticleView(kind: .contrast, seed: 5, options: ParticleOptions(fg: fg))
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Can you read this?").face(.serif, 34, lineHeight: 1)
-                    Text("Body text at 16px, the size most of your interface uses.").face(.sans, 16, lineHeight: 1.4)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .foregroundStyle(fg)
-                .padding(22)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Can you read this?").face(.serif, 34, lineHeight: 1)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Body text at 16px, the size most of your interface uses.").face(.sans, 16, lineHeight: 1.4)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(height: 200)
+            .foregroundStyle(fg)
+            .padding(22)
+            // At least 200 pt, and as tall as the text needs.
+            .frame(maxWidth: .infinity, minHeight: 200, alignment: .bottomLeading)
+            .background { ParticleView(kind: .contrast, seed: 5, options: ParticleOptions(fg: fg)) }
             .clipShape(RoundedRectangle(cornerRadius: 22))
             .environment(\.colorScheme, .light)
 
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(ContrastMath.format(r)).face(.serif, 54).foregroundStyle(T.ink).contentTransition(.numericText())
+                    Text(ContrastMath.format(r)).face(.serif, 54).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.5).contentTransition(.numericText())
                     Text("\(ContrastMath.hex(g)) on #FFFFFF").face(.mono, 13).foregroundStyle(T.muted)
                 }
                 Spacer(minLength: 0)
@@ -68,7 +68,8 @@ struct ContrastDemo: View {
                    in: 40...215, step: 1)
                 .frame(minHeight: 44)
                 .accessibilityLabel("Text lightness")
-                .accessibilityValue("\(ContrastMath.hex(g)), \(ContrastMath.format(r))")
+                .accessibilityValue("\(ContrastMath.hex(g)), \(ContrastMath.format(r)). "
+                    + Spoken.verdict("Body text", r >= 4.5) + " " + Spoken.verdict("Large text", r >= 3))
             HStack {
                 Text("Darker text")
                 Spacer()
@@ -91,6 +92,7 @@ struct ColorDemo: View {
     private let modes = [("none", "Typical"), ("deutan", "Deuteranopia"), ("protan", "Protanopia"), ("achro", "Monochrome")]
 
     var body: some View {
+        let picture = Spoken.dots(cvd: store.cvd, shapes: store.shapes)
         let hint = store.shapes ? "Now switch the simulation on and off. The answer — 12 — survives every mode."
             : store.cvd == "none" ? "Easy in typical vision. Now try Deuteranopia, the most common type."
             : "Hard to count, isn’t it? Color alone just failed. Add a shape."
@@ -104,6 +106,10 @@ struct ColorDemo: View {
                 .background(T.card)
                 .clipShape(RoundedRectangle(cornerRadius: 22))
                 .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(T.line, lineWidth: 1))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(picture)
+                .accessibilityAddTraits(.isImage)
+                .onChange(of: picture) { _, new in Spoken.announce(new) }
             FlowLayout(spacing: 8, lineSpacing: 8) {
                 ForEach(0..<modes.count, id: \.self) { i in
                     let id = modes[i].0, label = modes[i].1
@@ -142,7 +148,7 @@ struct TapsDemo: View {
                 .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(T.line, lineWidth: 1))
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(hit)%").face(.serif, 54).foregroundStyle(T.ink).contentTransition(.numericText())
+                    Text("\(hit)%").face(.serif, 54).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.5).contentTransition(.numericText())
                     Text("of taps land on a \(Int(s))px target").face(.sans, 14).foregroundStyle(T.muted)
                 }
                 Spacer(minLength: 0)
@@ -154,7 +160,8 @@ struct TapsDemo: View {
             Slider(value: Binding(get: { store.targetSize }, set: { store.targetSize = $0 }), in: 12...56, step: 2)
                 .frame(minHeight: 44)
                 .accessibilityLabel("Target size in pixels")
-                .accessibilityValue("\(Int(s)) pixels, \(hit) percent of taps land")
+                .accessibilityValue("\(Int(s)) pixels, \(hit) percent of taps land. "
+                    + Spoken.verdict("2.5.8, 24 pixels,", s >= 24) + " " + Spoken.verdict("2.5.5, 44 pixels,", s >= 44))
             Para(text: "The dashed circle is the 24px minimum. " + hint, size: 15)
         }
     }

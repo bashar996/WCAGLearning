@@ -68,10 +68,12 @@ This app only reads its own progress for the copy; it never changes or removes i
 ## Accessibility
 
 - Text scales with iOS Dynamic Type (capped at Accessibility 3) and with the in-app text size.
-- Every poster and demo canvas is hidden from VoiceOver. Map dots, tabs, chips and switches have labels, traits and values.
+- Posters are hidden from VoiceOver. So are the demo canvases, except the dots in 1.4.1, which are described. Map dots, tabs, chips and switches have labels, traits and values.
+- Results that appear without a page change (answers, messages, the demos' verdicts) are announced through `Spoken.announce`.
+- Right and wrong always carry a tick or a cross as well as color. A dot due for review is half filled.
 - Animation stops when Reduce Motion is on in iOS or in the app.
 - Supports portrait and landscape (WCAG 1.3.4).
-- Tap targets are 44 pt, except the map dots (24 pt), which meet 2.5.8.
+- Tap targets are 44 pt, except the option chips in lessons (40 pt) and the map dots (24 pt), which meet 2.5.8.
 
 ## Project layout
 

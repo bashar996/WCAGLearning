@@ -92,7 +92,7 @@ struct FlowLayout: Layout {
         let maxW = proposal.width ?? .infinity
         var x: CGFloat = 0, y: CGFloat = 0, lineH: CGFloat = 0, widest: CGFloat = 0
         for v in subviews {
-            let s = v.sizeThatFits(.unspecified)
+            let s = size(v, maxW)
             let w = min(s.width, maxW)
             if x > 0 && x + w > maxW { y += lineH + lineSpacing; x = 0; lineH = 0 }
             x += w + spacing
@@ -105,13 +105,19 @@ struct FlowLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var x = bounds.minX, y = bounds.minY, lineH: CGFloat = 0
         for v in subviews {
-            let s = v.sizeThatFits(.unspecified)
+            let s = size(v, bounds.width)
             let w = min(s.width, bounds.width)
             if x > bounds.minX && x + w > bounds.maxX { y += lineH + lineSpacing; x = bounds.minX; lineH = 0 }
             v.place(at: CGPoint(x: x, y: y), anchor: .topLeading, proposal: ProposedViewSize(width: w, height: s.height))
             x += w + spacing
             lineH = max(lineH, s.height)
         }
+    }
+
+    /// An item wider than the row wraps its own text, so it gets the height that takes.
+    private func size(_ v: LayoutSubview, _ maxW: CGFloat) -> CGSize {
+        let s = v.sizeThatFits(.unspecified)
+        return s.width > maxW ? v.sizeThatFits(ProposedViewSize(width: maxW, height: nil)) : s
     }
 }
 
@@ -186,10 +192,10 @@ struct Chip: View {
         Button(action: action) {
             Text(label)
                 .face(on ? .sansBold : .sansMedium, size)
-                .lineLimit(1)
-                .fixedSize()
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(on ? T.onInk : T.ink)
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 16).padding(.vertical, 8)
                 .frame(minHeight: height)
                 .background(Capsule().fill(on ? T.ink : Color.clear))
                 .overlay(Capsule().strokeBorder(on ? T.ink : T.mute2, lineWidth: 1))
@@ -351,40 +357,119 @@ struct PassPill: View {
     }
 }
 
-/// The knowledge × scope matrix with "You" marked.
+/// The knowledge × scope matrix with "You" marked. When the text is too large for a grid, the same two facts as
+/// two rows of tags.
 struct MatrixView: View {
     let level: String
     let role: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ForEach(["Fluent", "Working", "New"], id: \.self) { l in
-                HStack(spacing: 4) {
-                    Text(l).face(.sans, 13).foregroundStyle(T.muted).lineLimit(1).fixedSize().frame(width: 58, alignment: .leading)
-                    ForEach(Library.roles) { r in
-                        let on = l == level && r.id == role
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(on ? Tint.accent.color : T.chip)
-                            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(on ? Tint.accent.color : T.line, lineWidth: 1))
-                            .overlay { if on { Text("You").face(.sansBold, 14).foregroundStyle(T.bg) } }
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 44)
-                    }
-                }
-            }
-            HStack(spacing: 4) {
-                Color.clear.frame(width: 58, height: 1)
-                ForEach(Library.roles) { r in
-                    Text(r.id).face(.sans, 13).foregroundStyle(T.muted).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
-                }
-            }
+        ViewThatFits(in: .horizontal) {
+            grid
+            tags
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Matrix of knowledge by scope. You are at \(level) knowledge, \(role) scope.")
     }
+
+    private var grid: some View {
+        Grid(horizontalSpacing: 4, verticalSpacing: 4) {
+            ForEach(["Fluent", "Working", "New"], id: \.self) { l in
+                GridRow {
+                    Text(l).face(.sans, 13).foregroundStyle(T.muted).lineLimit(1).fixedSize()
+                        .padding(.trailing, 6)
+                        .gridColumnAlignment(.leading)
+                    ForEach(Library.roles) { r in
+                        let on = l == level && r.id == role
+                        Text(on ? "You" : " ").face(.sansBold, 14).foregroundStyle(T.bg).lineLimit(1).fixedSize()
+                            .padding(6)
+                            .frame(minWidth: 62, maxWidth: .infinity, minHeight: 44)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(on ? T.accent : T.chip))
+                            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(on ? T.accent : T.line, lineWidth: 1))
+                    }
+                }
+            }
+            GridRow {
+                Color.clear.frame(width: 1, height: 1)
+                ForEach(Library.roles) { r in
+                    // Every column is as wide as the longest name. They share the width equally, so with names of
+                    // different widths the grid would measure as fitting and then come out wider than the page.
+                    ZStack {
+                        ForEach(Library.roles) { Text($0.id).face(.sans, 13).lineLimit(1).fixedSize().hidden() }
+                        Text(r.id).face(.sans, 13).foregroundStyle(T.muted).lineLimit(1).fixedSize()
+                    }
+                }
+            }
+        }
+    }
+
+    private var tags: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            tagRow("Knowledge", ["New", "Working", "Fluent"], on: level)
+            tagRow("Scope", Library.roles.map(\.id), on: role)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func tagRow(_ title: String, _ names: [String], on: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).face(.sans, 13).foregroundStyle(T.muted)
+            FlowLayout(spacing: 6, lineSpacing: 6) {
+                ForEach(names, id: \.self) { n in
+                    Text((n == on ? "✓ " : "") + n)
+                        .face(n == on ? .sansBold : .sans, 14)
+                        .foregroundStyle(n == on ? T.bg : T.body)
+                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(n == on ? T.accent : T.chip))
+                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(n == on ? T.accent : T.line, lineWidth: 1))
+                }
+            }
+        }
+    }
 }
 
-/// Segmented progress (placement and practice).
+enum StepMark { case right, wrong, current, upcoming }
+
+/// Practice's progress: a tick or a cross in each answered segment, so right and wrong don't rest on color.
+struct AnswerSegments: View {
+    let marks: [StepMark]
+
+    var body: some View {
+        Group {
+            if marks.count <= 12 {
+                HStack(spacing: 4) { segments }
+            } else {
+                // A long review wraps: a segment stays wide enough for its mark.
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 24), spacing: 4)], spacing: 4) { segments }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Progress")
+        .accessibilityValue(Spoken.progress(marks))
+    }
+
+    private var segments: some View {
+        ForEach(Array(marks.enumerated()), id: \.offset) { _, m in
+            Capsule()
+                .fill(m == .right ? T.green : m == .wrong ? T.card : m == .current ? T.ink : Color.clear)
+                .overlay {
+                    if m == .wrong { Capsule().strokeBorder(T.rust, lineWidth: 2) }
+                    if m == .upcoming { Capsule().strokeBorder(T.muted, lineWidth: 1) }
+                }
+                .overlay {
+                    if m == .right || m == .wrong {
+                        Image(systemName: m == .right ? "checkmark" : "xmark")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(m == .right ? T.card : T.rust)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 22)
+        }
+    }
+}
+
+/// Segmented progress in placement. It shows how far along you are, never right or wrong.
 struct Segments: View {
     let colors: [Color]
     var body: some View {
@@ -394,6 +479,21 @@ struct Segments: View {
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// A criterion in a list: its number above its title, so neither breaks at any text size.
+struct NumberedTitle: View {
+    let num: String
+    let title: String
+    let tint: Color
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(num).face(.mono, 14).foregroundStyle(tint)
+            Text(title).face(.sans, 16, lineHeight: 1.3).foregroundStyle(T.ink).multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -409,17 +509,26 @@ struct AnswerRow<Leading: View>: View {
     @ViewBuilder var leading: Leading
     let action: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var type
+
     var body: some View {
         let border: Color = answered && right ? T.green : picked ? T.rust : T.line2
         let mark = answered ? (right ? markRight : picked ? markWrong : "") : ""
+        // At the largest sizes the number goes above the title, so the title keeps the width.
+        let words = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 14))
         Button(action: action) {
             HStack(spacing: 14) {
-                leading
-                Text(title).face(.sans, 16, lineHeight: 1.35).foregroundStyle(T.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                words {
+                    leading
+                    Text(title).face(.sans, 16, lineHeight: 1.35).foregroundStyle(T.ink)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if !mark.isEmpty {
                     Text(mark).face(.sansBold, 14).foregroundStyle(right ? T.green : T.rust)
+                        .accessibilityHidden(true) // said by the value below
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
@@ -431,7 +540,7 @@ struct AnswerRow<Leading: View>: View {
         .buttonStyle(PressStyle())
         .disabled(answered)
         .accessibilityAddTraits(picked ? [.isSelected] : [])
-        .accessibilityHint(answered ? (right ? "Correct answer" : picked ? "Your answer, incorrect" : "") : "")
+        .accessibilityValue(answered ? (right ? "Correct answer" : picked ? "Your answer, incorrect" : "") : "")
     }
 }
 
