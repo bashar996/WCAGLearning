@@ -17,12 +17,12 @@ struct CriterionView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 let on = store.isLearned(num)
-                Button { store.toggleLearned(num) } label: {
-                    Image(systemName: on ? "checkmark.circle.fill" : "checkmark.circle")
-                        .font(.system(size: 20, weight: .medium))
-                        .foregroundStyle(on ? x.principle.tint.color : T.ink)
-                }
-                .accessibilityLabel(on ? "Learned — lit on your map" : "Mark as learned")
+                // A title and a symbol: iOS leaves anything else out of the Duo's side column.
+                Button(on ? "Learned" : "Mark as learned",
+                       systemImage: on ? "checkmark.circle.fill" : "checkmark.circle") { store.toggleLearned(num) }
+                    .tint(on ? x.principle.tint.color : T.ink)
+                    .accessibilityLabel(on ? "Learned — lit on your map" : "Mark as learned")
+                    .accessibilityAddTraits(on ? [.isSelected] : [])
             }
         }
         .sensoryFeedback(.success, trigger: store.learnedCount) { old, new in new > old }

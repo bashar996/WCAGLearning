@@ -19,19 +19,21 @@ You need a Mac with **Xcode 16 or newer** and an Apple ID.
 
 With a free Apple ID, the app stops opening after 7 days; press Run again to reinstall it. A paid developer account removes that limit and lets you use TestFlight.
 
-To try other sizes without a device, run it on a simulator: an iPhone in portrait (bottom tab bar), an iPhone in landscape or an iPad (right-edge bar and two-page spreads).
+To try other sizes without a device, run it on a simulator: an iPhone Duo folded, open sideways and open upright, an iPhone in portrait and landscape, and an iPad. The Duo's side column needs Xcode 27.1 or newer.
 
 ## How the layout adapts
 
-The design targets the foldable iPhone Duo (cover 466 × 678 pt, open 951 × 669 pt). The app chooses its layout from the **window width**, so it works on any iPhone, the Duo, and iPad:
+Navigation is Apple's own everywhere: a `TabView` with a `NavigationStack` in each tab. iOS decides where the bars go, and the app never draws its own.
 
-| Window width | Navigation | Pages |
+| Where | Bars | Pages |
 |---|---|---|
-| under 460 pt (regular iPhone, portrait) | Standard bottom tab bar and back button | One column |
-| 460 pt and up (Duo cover screen) | One 60 pt vertical bar on the physical right edge: Back and lesson actions at the top, icon tabs at the bottom. It stays on the right in mirrored (RTL) layout. | One column |
-| 700 pt and up (Duo open, iPhone landscape, iPad) | Same right-edge bar | Two-page spread split at the fold; each page scrolls on its own. A lesson is read on the left, with the demo and quick check on the right. |
+| Duo folded | Column at the side: clock, Back, the lesson's tick, tabs | One column |
+| Duo open, sideways | Same column | Two-page spread, split at the fold |
+| Duo open, upright | Back and the tick at the top, tabs at the bottom | One column |
+| Regular iPhone, upright | Back and the tick at the top, tabs at the bottom | One column |
+| Regular iPhone on its side, iPad | Apple's standard bars | Two-page spread from 700 pt of content |
 
-A regular iPhone gets the standard bottom tab bar because that is Apple's guidance for those screens. The right-edge bar follows the vertical-controls rule the design used for the Duo.
+The pages follow the width iOS leaves for content, not the window: a Duo keeps 84 pt at the side for the clock and bars, so a folded one has 382 pt and an open one held sideways 867 pt. In a spread each page scrolls on its own. A lesson is read on the first page, with the demo and quick check on the second.
 
 ## What's in it
 
@@ -58,7 +60,7 @@ A copy holds everything that is saved, settings and profile included. This is se
 
 Design Accessibly also runs inside Quarto, an app that holds several apps on a shelf. Two things here serve that:
 
-- **The package.** Everything except the app's entry point is the Swift package `DesignAccessiblyKit` (`Package.swift`), which this app uses too. A host makes one `DesignAccessiblySession` and shows a `DesignAccessiblyRootView`. Given `allApps`, the interface adds the All apps button: on the right-edge bar below the clock (Back, All apps, then the lesson's tick, with the tabs at the bottom), or at the top left on a regular iPhone.
+- **The package.** Everything except the app's entry point is the Swift package `DesignAccessiblyKit` (`Package.swift`), which this app uses too. A host makes one `DesignAccessiblySession` and shows a `DesignAccessiblyRootView`. Given `allApps`, the interface adds the All apps button to the navigation bar, after Back.
 - **The hand-over.** When it opens and after each save, this app writes a copy of its progress to the App Group `group.app.slipbox.Slipbox`, in "Design Accessibly hand-over": the saved state, the track and, last, a manifest with the date, the counts and a checksum. Quarto opens `designaccessibly-old://hand-over`, which makes a fresh copy and shows "Your progress is copied." Quarto checks the copy, imports it once and never writes back. If the App Group can't be reached, the screen shares the same copy as a file.
 
 This app only reads its own progress for the copy; it never changes or removes it. **Never delete the app to update it:** its progress is only on the phone, and in any copy you saved.
@@ -81,7 +83,7 @@ content/                 lesson copy, shared by iOS, web and Electron
   cognitive.json         the Cognitive track: groups, order, and the “Who this helps” notes
 tools/gen-content.js     validates content/ and generates Library.swift
 Package.swift            DesignAccessiblyKit: everything below except App/
-Tests/                   the package's tests (the hand-over, bringing a copy back, font sizes)
+Tests/                   the package's tests (the hand-over, bringing a copy back, font sizes, page layout)
 Config/                  the app's Info.plist additions and entitlements
 WCAGforDesigners.xcodeproj
 WCAGforDesigners/
@@ -89,7 +91,7 @@ WCAGforDesigners/
   Kit/          what a host uses: session, root view, All apps button, hand-over and import
   Model/        Library.swift (generated, do not edit), Models.swift, AppStore.swift (state + persistence)
   Design/       Theme (colours, fonts), Components, Particles (poster and demo engine)
-  Views/        Root (layout + rail), Today, Learn, Criterion, Demos + NewDemos, Practice, You, Copy (save and bring back), Account, Onboarding
+  Views/        Root (layout + tabs), Today, Learn, Criterion, Demos + NewDemos, Practice, You, Copy (save and bring back), Account, Onboarding
   Resources/Fonts   Newsreader, Hanken Grotesk, JetBrains Mono (static instances, SIL OFL)
 licenses/       font licences
 ```

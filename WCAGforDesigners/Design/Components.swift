@@ -8,8 +8,18 @@ struct LayoutInfo: Equatable {
     var spread = false
     /// Width of the overview page (the first page in reading order).
     var firstPageWidth: CGFloat = 0
-    /// Vertical control bar on the physical right edge instead of a bottom tab bar.
-    var rail = false
+}
+
+extension LayoutInfo {
+    /// `content` is what iOS leaves for the app. On a Duo with its bars at the side that is 84 pt less than
+    /// the window, so the middle of the window (the fold) isn't the middle of the content.
+    init(content: CGSize, insets: EdgeInsets, mirrored: Bool) {
+        self.init()
+        let window = content.width + insets.leading + insets.trailing
+        let toFold = floor(window / 2 - insets.leading)
+        spread = content.width >= 700
+        firstPageWidth = mirrored ? content.width - toFold : toFold
+    }
 }
 
 private struct LayoutKey: EnvironmentKey { static let defaultValue = LayoutInfo() }
@@ -31,37 +41,38 @@ struct PageSpread<First: View, Second: View>: View {
     @Environment(\.layout) var layout
 
     var body: some View {
-        if layout.spread {
-            HStack(spacing: 0) {
-                page { first }
-                    .frame(width: layout.firstPageWidth)
-                Rectangle().fill(T.line).frame(width: 1).accessibilityHidden(true)
-                page { second }
-                    .frame(maxWidth: .infinity)
-            }
-        } else {
-            ScrollView {
-                VStack(alignment: .leading, spacing: spacing) {
-                    first
-                    second
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 8)
-                .padding(.bottom, 44)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .scrollIndicators(.hidden)
-            .id(resetID)
+        // Read here, not at the root: on a Duo iOS keeps 24 pt above a pushed page, and nothing above a tab's own.
+        GeometryReader { geo in
+            pages(top: Self.topRoom(under: geo.safeAreaInsets.top))
         }
     }
 
-    private func page<V: View>(@ViewBuilder _ v: () -> V) -> some View {
+    /// The first line starts 28 pt or more from the top edge, and 8 pt below a bar. The Duo's clock moves to the
+    /// side, which leaves nothing above the page.
+    static func topRoom(under inset: CGFloat) -> CGFloat { max(8, 28 - inset) }
+
+    @ViewBuilder private func pages(top: CGFloat) -> some View {
+        if layout.spread {
+            HStack(spacing: 0) {
+                page(top: top) { first }
+                    .frame(width: layout.firstPageWidth)
+                Rectangle().fill(T.line).frame(width: 1).accessibilityHidden(true)
+                page(top: top) { second }
+                    .frame(maxWidth: .infinity)
+            }
+        } else {
+            page(top: top) {
+                first
+                second
+            }
+        }
+    }
+
+    private func page<V: View>(top: CGFloat, @ViewBuilder _ v: () -> V) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: spacing) { v() }
                 .padding(.horizontal, 24)
-                // Spreads often have no top safe area (the status bar moves to the side),
-                // so give the page its own breathing room at the top.
-                .padding(.top, 28)
+                .padding(.top, top)
                 .padding(.bottom, 44)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }

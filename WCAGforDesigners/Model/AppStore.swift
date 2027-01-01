@@ -10,9 +10,6 @@ enum AppTab: String, CaseIterable, Codable, Hashable {
     var symbol: String {
         switch self { case .today: return "sun.max"; case .learn: return "book"; case .practice: return "target"; case .you: return "person" }
     }
-    var selectedSymbol: String {
-        switch self { case .today: return "sun.max.fill"; case .learn: return "book.fill"; case .practice: return "target"; case .you: return "person.fill" }
-    }
 }
 
 enum Route: Hashable {
@@ -298,11 +295,6 @@ final class AppStore {
 
     var currentStack: [Route] { stacks[tab] ?? [] }
 
-    func select(_ t: AppTab) {
-        if tab == t { stacks[t] = [] } // tapping the current tab returns to its top
-        tab = t
-    }
-
     func open(_ r: Route) { stacks[tab, default: []].append(r) }
 
     func openCriterion(_ num: String) { open(.criterion(num)) }
@@ -314,8 +306,6 @@ final class AppStore {
         s.append(.criterion(num))
         stacks[tab] = s
     }
-
-    func back() { _ = stacks[tab]?.popLast() }
 
     func stackBinding(_ t: AppTab) -> Binding<[Route]> {
         Binding(get: { self.stacks[t] ?? [] }, set: { self.stacks[t] = $0 })
