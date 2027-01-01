@@ -97,6 +97,7 @@ struct TabsShell: View {
                         .navigationDestination(for: Route.self) { r in
                             Destination(route: r)
                                 .background(PaperBackground())
+                                .namesBackButton(pose: layout)
                                 .navigationBarTitleDisplayMode(.inline)
                                 .toolbar { AllAppsToolbarItem(menu: allApps) }
                         }
