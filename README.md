@@ -40,7 +40,7 @@ The pages follow the width iOS leaves for content, not the window: a Duo keeps 8
 - **Placement:** scope, then 6 questions, which place you on the knowledge × scope matrix. It sets lesson depth, path and practice task.
 - **Today:** today's lesson poster, review due, the 86-dot WCAG map and your path.
 - **Learn:** six paths, the Atlas (4 principles → 13 guidelines → 86 criteria) with level filters, the three levels and the law map.
-- **Lessons:** all 86 WCAG 2.2 criteria, each with a full See it / Apply it / Lead it lesson and a quick check. 8 lessons have interactive demos: contrast slider (1.4.3), colour-blindness simulation (1.4.1), simulated taps on a target (2.5.8), parallax with a Reduce motion switch (2.3.3), a focus ring to tune (2.4.13), text to enlarge to 200% (1.4.4), a form error to fix (3.3.1) and a reading order to hear (1.3.2).
+- **Lessons:** all 86 WCAG 2.2 criteria, each with a full See it / Apply it / Lead it lesson and a quick check. 13 lessons have interactive demos: contrast slider (1.4.3), colour-blindness simulation (1.4.1), simulated taps on a target (2.5.8), parallax with a Reduce motion switch (2.3.3), a focus ring to tune (2.4.13), text to enlarge to 200% (1.4.4), a form error to fix (3.3.1), a reading order to hear (1.3.2), alt text to write for a photo (1.1.1), a muted film to caption (1.2.2), a card to move with a shaky drag (2.5.7), a code to carry between two apps (3.3.8) and a call to run by ear (4.1.2).
 - **Cognitive track (optional):** the 23 criteria that touch attention, memory and reading, in three groups (Attention, Memory and load, Language and reading). Chosen at the start or later in You. On this track, Today's lesson, the path list and refresher reviews use only those 23, and each of those lessons shows its group and a “Who this helps” note based on the Benefits section of W3C's Understanding page. The Atlas, the map and the other practice modes stay as they are. Progress is shared between tracks.
 - **Practice:** spaced review (1, 3, 7, 21, 60 days), Name it (8 scenarios), and a task for your scope.
 - **You:** local profile, scope, appearance (Auto / Light / Dark), text size (100 / 115 / 130 %, on top of iOS Dynamic Type), Reduce motion, Hide particles, Mirror layout.
@@ -93,7 +93,7 @@ WCAGforDesigners/
   Kit/          what a host uses: session, root view, All apps button, hand-over and import
   Model/        Library.swift (generated, do not edit), Models.swift, AppStore.swift (state + persistence)
   Design/       Theme (colours, fonts), Components, Particles (poster and demo engine)
-  Views/        Root (layout + tabs), Today, Learn, Criterion, Demos + NewDemos, Practice, You, Copy (save and bring back), Account, Onboarding
+  Views/        Root (layout + tabs), Today, Learn, Criterion, Demos + NewDemos + MoreDemos, Practice, You, Copy (save and bring back), Account, Onboarding
   Resources/Fonts   Newsreader, Hanken Grotesk, JetBrains Mono (static instances, SIL OFL)
 licenses/       font licences
 ```

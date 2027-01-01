@@ -127,6 +127,11 @@ struct CriterionView: View {
                 case .resize: ResizeDemo()
                 case .formErrors: FormErrorDemo()
                 case .readingOrder: ReadingOrderDemo()
+                case .altText: AltTextDemo(tint: x.principle.tint)
+                case .captions: CaptionsDemo()
+                case .dragging: DraggingDemo(tint: x.principle.tint)
+                case .signIn: SignInDemo(tint: x.principle.tint)
+                case .nameRole: NameRoleDemo()
                 }
             }
         }

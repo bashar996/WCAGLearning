@@ -119,7 +119,7 @@ enum Library {
 
     static let lessons: [String: DeepLesson] = [
         "1.1.1": DeepLesson(
-            meta: "5 min read", demo: nil,
+            meta: "5 min · interactive", demo: .altText,
             who: ["Screen reader users", "Low vision", "Voice control users", "Slow connections with images off"],
             takeaways: ["A meaningful image needs a text alternative that does the same job as the image.", "Decorative images are marked so assistive tech skips them.", "Icon-only buttons need a name. Describe the action, not the picture: “Close”, not “X icon”.", "Complex images such as charts need a short alternative plus a longer description nearby."],
             failures: ["Icon buttons with no accessible name", "Alt text that says “image” or repeats the file name", "Charts with no text summary"],
@@ -145,7 +145,7 @@ enum Library {
             pitch: "A transcript makes every episode readable, searchable and quotable. One piece of work serves Deaf listeners and search engines alike."
         ),
         "1.2.2": DeepLesson(
-            meta: "4 min read", demo: nil,
+            meta: "4 min · interactive", demo: .captions,
             who: ["Deaf and hard of hearing people", "People watching with the sound off", "People working in a second language", "People with auditory processing difficulties"],
             takeaways: ["Prerecorded video with sound has captions: text of the audio, shown in time with it. Level A.", "Captions carry more than dialogue. They say who is speaking when that is not obvious, and include sounds that matter, such as [door slams] or [phone rings].", "Exception: the video is a media alternative for text already on the page, and clearly labelled as such.", "Producers make the caption files. Designers own the player: the captions button, where captions sit so they do not cover key content, and making captions part of launch. A transcript alone does not meet this rule, and what is only shown, not heard, is 1.2.3 and 1.2.5."],
             failures: ["A promo video with voiceover and no captions", "Automatic captions published with names and terms wrong", "Captions with dialogue only, missing who spoke and key sounds"],
@@ -912,7 +912,7 @@ enum Library {
             pitch: "People choose how they use their devices. If we guess wrong and lock them out, we lose them."
         ),
         "2.5.7": DeepLesson(
-            meta: "4 min read", demo: nil,
+            meta: "4 min · interactive", demo: .dragging,
             who: ["Tremors and limited dexterity", "Head pointer and eye tracking users", "Trackpad and stylus users", "People who cannot hold a press"],
             takeaways: ["Anything done by dragging can also be done with a single pointer and no drag: taps or clicks. New in WCAG 2.2, Level AA.", "It covers sortable lists, sliders, kanban cards, resizable panels and map panning.", "Keyboard support does not count here. The alternative must work with a pointer. Keyboard access is 2.1.1.", "Exceptions: dragging is essential, or the drag is set by the browser and you have not changed it."],
             failures: ["Reorder handles with no move up or down option", "A slider that only responds to dragging the thumb", "File upload that only accepts drag and drop"],
@@ -1185,7 +1185,7 @@ enum Library {
             pitch: "Asking for the same thing twice feels careless to every customer, and blocks some of them."
         ),
         "3.3.8": DeepLesson(
-            meta: "5 min read", demo: nil,
+            meta: "5 min · interactive", demo: .signIn,
             who: ["Cognitive and memory disabilities", "People with dyslexia or dyscalculia", "Password manager users", "Anyone who forgets passwords"],
             takeaways: ["No step of logging in may rely on a cognitive function test, such as remembering a password, transcribing a code or solving a puzzle, unless something helps.", "Help can be another method that is not a test, such as a passkey or an email link, or support like pasting and password managers.", "A password field passes if people can paste into it and password managers can fill it.", "At AA, recognizing objects, or picking a photo the user provided, is allowed. 3.3.9 (AAA) removes that exception."],
             failures: ["Paste blocked in password or code fields", "A distorted-text CAPTCHA with no alternative", "One-time code fields that break when a code is pasted"],
@@ -1211,7 +1211,7 @@ enum Library {
             pitch: "Every puzzle at the door turns some people away. Passkeys are both easier and more secure."
         ),
         "4.1.2": DeepLesson(
-            meta: "5 min read", demo: nil,
+            meta: "5 min · interactive", demo: .nameRole,
             who: ["Screen reader users", "Voice control users", "Switch users", "People using custom assistive tools"],
             takeaways: ["Every control tells assistive technology what it is (role), what it is called (name) and what state it is in (value and states).", "When the state changes, such as expanded, checked or selected, assistive technology is told.", "Developers build this. Designers decide the name, every state, and which standard component a design really is.", "Native controls do this for free. A custom-drawn dropdown or toggle has to rebuild all of it."],
             failures: ["A clickable div that is not announced as a button", "An icon-only button with no name", "An accordion that never says if it is expanded"],

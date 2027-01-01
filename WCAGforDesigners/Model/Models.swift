@@ -7,6 +7,7 @@ enum Level: String, Codable, CaseIterable {
 enum DemoKind: String, Codable {
     case contrast, color, taps, motion
     case focus, resize, formErrors, readingOrder
+    case altText, captions, dragging, signIn, nameRole
 }
 
 struct Principle: Identifiable, Hashable {
