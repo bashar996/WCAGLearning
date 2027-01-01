@@ -22,13 +22,14 @@ enum Spoken {
     static func dots(cvd: String, shapes: Bool) -> String {
         let looks: String
         switch cvd {
-        case "deutan": looks = "With deuteranopia, the 12 look olive and the other 34 look gray."
-        case "protan": looks = "With protanopia, the 12 look olive and the other 34 look gray."
-        case "achro": looks = "In monochrome, all 46 are the same gray."
+        case "deutan": looks = "With deuteranopia, all 46 look almost the same olive."
+        case "protan": looks = "With protanopia, the 12 look dark olive and the other 34 a lighter olive."
+        case "achro": looks = "In monochrome, all 46 are nearly the same gray."
         default: looks = "The 12 are red and the other 34 are green."
         }
         let cue = shapes ? "The 12 are triangles and the rest are circles, so shape tells them apart."
-            : cvd == "achro" ? "Nothing tells them apart." : "Color is the only difference."
+            : cvd == "none" ? "Color is the only difference."
+            : cvd == "protan" ? "Only the shade is different." : "Almost nothing tells them apart."
         return "46 projects as dots. 12 are at risk. \(looks) \(cue)"
     }
 }

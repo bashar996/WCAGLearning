@@ -216,7 +216,8 @@ final class ParticleSim {
                 c.dot(p.x + sin(t * 0.5 + p.ph) * 6, y, p.r, o.fg)
             }
         case .color:
-            let risk = simulate(0xE0533D, o.cvd), ok = simulate(0x3FA34D, o.cvd)
+            let risk = Color(rgb: VisionSimulation.apply(0xE0533D, mode: o.cvd))
+            let ok = Color(rgb: VisionSimulation.apply(0x3FA34D, mode: o.cvd))
             for p in projects {
                 let x = p.x + sin(t * 0.6 + p.ph) * 3, y = p.y + cos(t * 0.5 + p.ph) * 3
                 if o.shapes && p.risk {
@@ -254,21 +255,6 @@ final class ParticleSim {
                 c.dot(x, y, l * 1.3, p.l == 3 ? color.opacity(0.95) : off.opacity(0.2 + 0.2 * l))
             }
         }
-    }
-
-    /// Colour-vision simulation, the same sRGB matrices as the prototype's SVG filters.
-    private func simulate(_ rgb: UInt32, _ mode: String) -> Color {
-        let r = Double((rgb >> 16) & 0xFF) / 255, g = Double((rgb >> 8) & 0xFF) / 255, b = Double(rgb & 0xFF) / 255
-        let m: [Double]
-        switch mode {
-        case "protan": m = [0.567, 0.433, 0, 0.558, 0.442, 0, 0, 0.242, 0.758]
-        case "deutan": m = [0.625, 0.375, 0, 0.7, 0.3, 0, 0, 0.3, 0.7]
-        case "achro": m = [0.299, 0.587, 0.114, 0.299, 0.587, 0.114, 0.299, 0.587, 0.114]
-        default: return Color(rgb: rgb)
-        }
-        return Color(.sRGB, red: m[0] * r + m[1] * g + m[2] * b,
-                     green: m[3] * r + m[4] * g + m[5] * b,
-                     blue: m[6] * r + m[7] * g + m[8] * b, opacity: 1)
     }
 }
 

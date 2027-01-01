@@ -37,10 +37,29 @@ final class AccessibilityTests: XCTestCase {
         XCTAssertEqual(AppStore.quickResult(quiz, num: "1.4.3", picked: 0), "Not quite. The answer is: Two. Because.")
     }
 
+    /// The demo's red and green, worked out by hand from the published matrices.
+    func testTheSimulationMatchesThePublishedModel() {
+        let red: UInt32 = 0xE0533D, green: UInt32 = 0x3FA34D
+        let expected: [(String, UInt32, UInt32)] = [("none", red, green), ("deutan", 0x9D8E38, 0x998C53),
+                                                    ("protan", 0x7A6F3A, 0xA59545), ("achro", 0x828282, 0x909090)]
+        for (mode, risk, ok) in expected {
+            XCTAssertEqual(VisionSimulation.apply(red, mode: mode), risk, mode)
+            XCTAssertEqual(VisionSimulation.apply(green, mode: mode), ok, mode)
+        }
+        // White, black and gray stay as they are.
+        for gray: UInt32 in [0xFFFFFF, 0x000000, 0x808080] {
+            for mode in ["deutan", "protan", "achro"] { XCTAssertEqual(VisionSimulation.apply(gray, mode: mode), gray, mode) }
+        }
+        // The point of the demo: with deuteranopia, lightness doesn't give the red ones away.
+        XCTAssertLessThan(ContrastMath.ratio(0x9D8E38, 0x998C53), 1.05)
+    }
+
     func testTheDotsAreDescribed() {
         XCTAssertEqual(Spoken.dots(cvd: "none", shapes: false),
                        "46 projects as dots. 12 are at risk. The 12 are red and the other 34 are green. Color is the only difference.")
-        XCTAssertTrue(Spoken.dots(cvd: "achro", shapes: false).hasSuffix("Nothing tells them apart."))
+        XCTAssertTrue(Spoken.dots(cvd: "deutan", shapes: false).hasSuffix("Almost nothing tells them apart."))
+        XCTAssertTrue(Spoken.dots(cvd: "achro", shapes: false).hasSuffix("Almost nothing tells them apart."))
+        XCTAssertTrue(Spoken.dots(cvd: "protan", shapes: false).hasSuffix("Only the shade is different."))
         for cvd in ["none", "deutan", "protan", "achro"] {
             XCTAssertTrue(Spoken.dots(cvd: cvd, shapes: true).hasSuffix("so shape tells them apart."))
         }

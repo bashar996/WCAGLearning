@@ -94,7 +94,8 @@ struct ColorDemo: View {
     var body: some View {
         let picture = Spoken.dots(cvd: store.cvd, shapes: store.shapes)
         let hint = store.shapes ? "Now switch the simulation on and off. The answer — 12 — survives every mode."
-            : store.cvd == "none" ? "Easy in typical vision. Now try Deuteranopia, the most common type."
+            : store.cvd == "none" ? "Easy in typical vision. Now try Deuteranopia, when red and green are hard to tell apart."
+            : store.cvd == "protan" ? "Red turned dark. But is that red, or just a darker green? Add a shape."
             : "Hard to count, isn’t it? Color alone just failed. Add a shape."
         VStack(alignment: .leading, spacing: 14) {
             (Text("Each particle is a project. Red ones are at risk. ")
