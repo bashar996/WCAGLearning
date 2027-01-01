@@ -4,7 +4,6 @@ struct LearnView: View {
     @Environment(AppStore.self) var store
     @Environment(\.layout) var layout
     @Environment(\.uiScale) var scale
-    @Environment(\.dynamicTypeSize) var type
 
     var body: some View {
         PageSpread(spacing: 36) {
@@ -93,7 +92,7 @@ struct LearnView: View {
     private func levelRow(_ l: Level, _ head: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 16) {
             LevelBadge(level: l, minWidth: 52, height: 30, size: 13)
-            (Text(head).font(Fonts.font(.sansBold, 15, scale: scale, type: type)).foregroundStyle(T.ink) + Text(" " + text))
+            (Text(head).font(Fonts.font(.sansBold, 15, scale: scale)).foregroundStyle(T.ink) + Text(" " + text))
                 .face(.sans, 15, lineHeight: 1.5)
                 .foregroundStyle(T.body)
                 .fixedSize(horizontal: false, vertical: true)

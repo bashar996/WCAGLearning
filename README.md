@@ -46,15 +46,6 @@ A regular iPhone gets the standard bottom tab bar because that is Apple's guidan
 
 Progress, placement, settings and the profile are saved on the device in `UserDefaults`.
 
-## Quarto
-
-Design Accessibly also runs inside Quarto, an app that holds several apps on a shelf. Two things here serve that:
-
-- **The package.** Everything except the app's entry point is the Swift package `DesignAccessiblyKit` (`Package.swift`), which this app uses too. A host makes one `DesignAccessiblySession` and shows a `DesignAccessiblyRootView`. Given `allApps`, the interface adds the All apps button: on the right-edge bar below the clock (Back, All apps, then the lesson's tick, with the tabs at the bottom), or at the top left on a regular iPhone.
-- **The hand-over.** When it opens and after each save, this app writes a copy of its progress to the App Group `group.app.slipbox.Slipbox`, in "Design Accessibly hand-over": the saved state, the track and, last, a manifest with the date, the counts and a checksum. Quarto opens `designaccessibly-old://hand-over`, which makes a fresh copy and shows "Your progress is copied." Quarto checks the copy, imports it once and never writes back. If the App Group can't be reached, the screen shares the same copy as a file.
-
-This app only reads its own progress for the copy; it never changes or removes it. **Never delete the app to update it:** its progress is only on the phone.
-
 ## Accessibility
 
 - Text scales with iOS Dynamic Type (capped at Accessibility 3) and with the in-app text size.
@@ -72,21 +63,18 @@ content/                 lesson copy, shared by iOS, web and Electron
   lessons/<num>.json     one full lesson per criterion
   cognitive.json         the Cognitive track: groups, order, and the “Who this helps” notes
 tools/gen-content.js     validates content/ and generates Library.swift
-Package.swift            DesignAccessiblyKit: everything below except App/
-Tests/                   the package's tests (the hand-over, font sizes)
-Config/                  the app's Info.plist additions and entitlements
 WCAGforDesigners.xcodeproj
 WCAGforDesigners/
-  App/          the app target: entry point, hand-over screen, Assets.xcassets (icon, accent colour)
-  Kit/          what a host uses: session, root view, All apps button, hand-over and import
+  App/          entry point
   Model/        Library.swift (generated, do not edit), Models.swift, AppStore.swift (state + persistence)
   Design/       Theme (colours, fonts), Components, Particles (poster and demo engine)
   Views/        Root (layout + rail), Today, Learn, Criterion, Demos + NewDemos, Practice, You, Account, Onboarding
   Resources/Fonts   Newsreader, Hanken Grotesk, JetBrains Mono (static instances, SIL OFL)
+  Assets.xcassets   App icon (placeholder) and accent colour
 licenses/       font licences
 ```
 
-The project uses Xcode 16's folder-synchronised groups: new files dropped into `WCAGforDesigners/App/` join the app, and files anywhere else in `WCAGforDesigners/` join the package.
+The project uses Xcode 16's folder-synchronised groups: new files dropped into `WCAGforDesigners/` are picked up automatically.
 
 ### Editing lesson content
 
@@ -96,8 +84,6 @@ Edit the JSON in `content/`, then from the repository root:
 node tools/gen-content.js           # validate and regenerate Library.swift
 node tools/gen-content.js --check   # validate only, and list which path lessons are missing
 ```
-
-To run the package's tests, open the folder (not the project) in Xcode and test the `DesignAccessiblyKit` scheme on an iPhone simulator.
 
 The check rejects a lesson with missing fields, a quiz without exactly three options, or a criterion number that isn't in WCAG 2.2.
 

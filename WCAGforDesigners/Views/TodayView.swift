@@ -3,7 +3,6 @@ import SwiftUI
 struct TodayView: View {
     @Environment(AppStore.self) var store
     @Environment(\.uiScale) var scale
-    @Environment(\.dynamicTypeSize) var type
 
     var body: some View {
         PageSpread {
@@ -26,9 +25,9 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(dateLine).kicker(size: 13, tracking: 0.08)
             (Text("Learn the standard, ")
-                + Text("one criterion").font(Fonts.font(.serifItalic, 46, scale: scale, type: type)).foregroundStyle(T.accent)
+                + Text("one criterion").font(Fonts.font(.serifItalic, 46, scale: scale)).foregroundStyle(T.accent)
                 + Text(" at a time."))
-                .font(Fonts.font(.serif, 46, scale: scale, type: type))
+                .font(Fonts.font(.serif, 46, scale: scale))
                 .foregroundStyle(T.ink)
                 .lineSpacing(-4)
                 .fixedSize(horizontal: false, vertical: true)

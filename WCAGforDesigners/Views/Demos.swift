@@ -85,8 +85,6 @@ struct ContrastDemo: View {
 
 struct ColorDemo: View {
     @Environment(AppStore.self) var store
-    @Environment(\.uiScale) var scale
-    @Environment(\.dynamicTypeSize) var type
 
     private let modes = [("none", "Typical"), ("deutan", "Deuteranopia"), ("protan", "Protanopia"), ("achro", "Monochrome")]
 
@@ -95,8 +93,7 @@ struct ColorDemo: View {
             : store.cvd == "none" ? "Easy in typical vision. Now try Deuteranopia, the most common type."
             : "Hard to count, isn’t it? Color alone just failed. Add a shape."
         VStack(alignment: .leading, spacing: 14) {
-            (Text("Each particle is a project. Red ones are at risk. ")
-                + Text("How many are there?").font(Fonts.font(.sansBold, 16, scale: scale, type: type)))
+            Text("Each particle is a project. Red ones are at risk. **How many are there?**")
                 .face(.sans, 16, lineHeight: 1.45).foregroundStyle(T.ink)
                 .fixedSize(horizontal: false, vertical: true)
             ParticleView(kind: .color, seed: 9, options: ParticleOptions(shapes: store.shapes, cvd: store.cvd))

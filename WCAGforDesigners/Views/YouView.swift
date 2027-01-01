@@ -2,7 +2,6 @@ import SwiftUI
 
 struct YouView: View {
     @Environment(AppStore.self) var store
-    @Environment(\.isFront) var isFront
     @State var sheet: AccountSheet?
 
     var body: some View {
@@ -88,8 +87,6 @@ struct YouView: View {
                 Para(text: "Text also follows the size you set in iOS Settings → Display & Brightness → Text Size. Reduce motion also follows the system setting.", size: 14, color: T.muted)
             }
         }
-        // Another app is coming to the front: its screen shouldn't sit under this sheet.
-        .onChange(of: isFront) { _, front in if !front { sheet = nil } }
         .sheet(item: $sheet) { s in
             AccountSheetView(initial: s)
                 .environment(store)
@@ -108,8 +105,7 @@ struct YouView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).face(.sansBold, 18).foregroundStyle(T.ink)
-                Text(a.map { $0.email.isEmpty ? "Progress stays on this device." : $0.email + ($0.via != "Email" ? " · \($0.via)" : "") }
-                     ?? "Not signed in. Progress stays on this device.")
+                Text(a.map { $0.email + ($0.via != "Email" ? " · \($0.via)" : "") } ?? "Not signed in. Progress stays on this device.")
                     .face(.sans, 14, lineHeight: 1.4).foregroundStyle(T.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
